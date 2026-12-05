@@ -14,6 +14,8 @@ namespace TWDGameplayTags
 		namespace Attack
 		{
 			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Abilities_Attack_Light, "TWDGameplayTags.Abilities.Attack.Light");
+			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Abilities_Attack_Shoot, "TWDGameplayTags.Abilities.Attack.Shoot");
+	
 		}
 
 		namespace Block
@@ -30,7 +32,14 @@ namespace TWDGameplayTags
 		namespace Enemies
 		{
 			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Abilities_Enemies_Equip_Sword, "TWDGameplayTags.Abilities.Enemies.Equip.Sword");
+			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Abilities_Enemies_Equip_Bow, "TWDGameplayTags.Abilities.Enemies.Equip.Bow");
+			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Abilities_Enemies_Heal, "TWDGameplayTags.Abilities.Enemies.Heal");
 		}
+	}
+
+	namespace Cooldowns
+	{
+		UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Cooldowns_Enemies_Heal, "TWDGameplayTags.Cooldowns.Enemies.Heal");
 	}
 
 	namespace Event
@@ -40,11 +49,15 @@ namespace TWDGameplayTags
 			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Event_Player_Equip_Hammer, "TWDGameplayTags.Event.Player.Equip.Hammer");
 			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Event_Player_Equip_Shield, "TWDGameplayTags.Event.Player.Equip.Shield");
 		}
+
 		namespace Weapon
 		{
 			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Event_Weapon_MeleeHit, "TWDGameplayTags.Event.Weapon.MeleeHit");
+			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Event_Weapon_BowHit, "TWDGameplayTags.Event.Weapon.BowHit");
+			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Event_Weapon_LaunchProjectile, "TWDGameplayTags.Event.Weapon.LaunchProjectile");
 			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Event_Weapon_Shield_Block, "TWDGameplayTags.Event.Weapon.Shield.Block");
 		}
+
 		UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Event_HitReact, "TWDGameplayTags.Event.HitReact");
 		UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Event_Death, "TWDGameplayTags.Event.Death");
 	}
@@ -60,6 +73,7 @@ namespace TWDGameplayTags
 		namespace Enemies
 		{
 			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Weapon_Enemies_Sword, "TWDGameplayTags.Weapon.Enemies.Sword");
+			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Weapon_Enemies_Bow, "TWDGameplayTags.Weapon.Enemies.Bow");
 		}
 
 		namespace Data

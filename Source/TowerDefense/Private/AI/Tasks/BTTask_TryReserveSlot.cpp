@@ -6,6 +6,7 @@
 #include "BehaviorTree/BlackboardComponent.h"
 #include "BehaviorTree/BehaviorTreeComponent.h"
 #include "AIController.h"
+#include "Character/TWDEnemyCharacter.h"
 
 UBTTask_TryReserveSlot::UBTTask_TryReserveSlot(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
@@ -22,7 +23,10 @@ EBTNodeResult::Type UBTTask_TryReserveSlot::ExecuteTask(UBehaviorTreeComponent &
 	if (!IsValid(Blackboard)) return EBTNodeResult::Failed;
 
 	AAIController* Controller = OwnerComp.GetAIOwner();
-	APawn* PawnToReserve = Controller->GetPawn();
+
+	if (!IsValid(Controller)) return EBTNodeResult::Failed;
+
+	ATWDEnemyCharacter* PawnToReserve = Cast<ATWDEnemyCharacter>(Controller->GetPawn());
 
 	if (!IsValid(PawnToReserve)) return EBTNodeResult::Failed;
 
@@ -33,7 +37,7 @@ EBTNodeResult::Type UBTTask_TryReserveSlot::ExecuteTask(UBehaviorTreeComponent &
 	if (UAttackSlotsComponent* SlotComponent = TargetActor->FindComponentByClass<UAttackSlotsComponent>())
 	{
 		FVector SlotLocation;
-		bool bIsSlotReserved = SlotComponent->TryReserveSlotForPawn(PawnToReserve, SlotLocation);
+		bool bIsSlotReserved = SlotComponent->TryReserveSlotForPawn(PawnToReserve, PawnToReserve->bUseRangeSlots,SlotLocation);
 	
 		if (bIsSlotReserved)
 		{

@@ -12,6 +12,7 @@ class UCameraComponent;
 class UPlayerCharacterCombatComponent;
 class UStartUpDatabase;
 class UAttributeSet;
+class UPlayerChasingSlots;
 /**
  * 
  */
@@ -40,8 +41,13 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UPlayerCharacterCombatComponent> CombatComponent;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UPlayerChasingSlots> PlayerChasingSlotsComponent;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Database", meta = (AllowPrivateAccess = "true"))
 	TSoftObjectPtr<UStartUpDatabase> CharacterStartUpData;
+
+	
 
 public:
 

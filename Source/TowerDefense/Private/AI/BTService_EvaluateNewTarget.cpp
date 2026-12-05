@@ -4,6 +4,7 @@
 #include "AI/BTService_EvaluateNewTarget.h"
 #include "Player/TWDAIController.h"
 #include "BehaviorTree/BlackboardComponent.h"
+#include "Character/TWDEnemyHealer.h"
 
 UBTService_EvaluateNewTarget::UBTService_EvaluateNewTarget()
 {
@@ -27,10 +28,24 @@ void UBTService_EvaluateNewTarget::TickNode(UBehaviorTreeComponent& OwnerComp, u
 
 	if (OwnerController)
 	{
+
+		if (OwnerController->UpdateRetreatForHeal())
+		{
+			OwnerController->ReleasePlayerEngagement();
+			return;
+		}
+
+		if (OwnerController->UpdatePlayerAggroInvestigation()) return;
+		
 		AActor* NewTarget = OwnerController->EvaluateNewTarget();
 		UObject* ActorObject = OwnerComp.GetBlackboardComponent()->GetValueAsObject(InTargetActorKey.SelectedKeyName);
 		AActor* TargetActor = Cast<AActor>(ActorObject);
 		
+	
+		const ATWDEnemyHealer* Healer = Cast<ATWDEnemyHealer>(OwnerComp.GetBlackboardComponent()->GetValueAsObject(TEXT("HealerTarget")));
+		const bool bCanChase = IsValid(NewTarget) && (!IsValid(Healer) || Healer->IsLocationInHealRange(NewTarget->GetActorLocation()));
+		OwnerComp.GetBlackboardComponent()->SetValueAsBool(TEXT("CanChaseTarget"), bCanChase);
+
 		if (NewTarget == TargetActor) return;
 
 		OwnerController->EmptyReservedSlot();

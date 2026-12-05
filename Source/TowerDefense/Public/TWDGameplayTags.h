@@ -15,6 +15,8 @@ namespace TWDGameplayTags
 		namespace Attack
 		{
 			UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Abilities_Attack_Light);
+			UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Abilities_Attack_Shoot);
+
 		}
 
 		namespace Block
@@ -27,10 +29,18 @@ namespace TWDGameplayTags
 			UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Abilties_Player_Equip_Hammer);
 			UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Abilities_Player_Equip_Shield);
 		}
+
 		namespace Enemies
 		{
 			UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Abilities_Enemies_Equip_Sword);
+			UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Abilities_Enemies_Equip_Bow);
+			UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Abilities_Enemies_Heal);
 		}
+	}
+
+	namespace Cooldowns
+	{
+		UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Cooldowns_Enemies_Heal);
 	}
 
 	namespace Event
@@ -44,6 +54,8 @@ namespace TWDGameplayTags
 		namespace Weapon
 		{
 			UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Event_Weapon_MeleeHit);
+			UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Event_Weapon_BowHit);
+			UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Event_Weapon_LaunchProjectile);
 			UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Event_Weapon_Shield_Block);
 		}
 
@@ -62,6 +74,7 @@ namespace TWDGameplayTags
 		namespace Enemies
 		{
 			UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Weapon_Enemies_Sword);
+			UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Weapon_Enemies_Bow);
 		}
 
 		namespace Data

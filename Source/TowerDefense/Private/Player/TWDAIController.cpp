@@ -19,6 +19,13 @@
 #include "Interfaces/IActorThreatInterface.h"
 #include "Interfaces/TowerStateInterface.h"
 #include "Components/AttackSlotsComponent.h"
+#include "Character/TWDEnemyCharacter.h"
+#include "Character/TWDEnemyHealer.h"
+#include "AbilitySystem/AttributeSets/TWDHealthSet.h"
+#include "EngineUtils.h"
+#include "Character/TWDPlayerCharacter.h"
+#include "Components/PlayerChasingSlots.h"
+#include "Perception/AISense_Sight.h"
 
 #include "TWDDebugHelper.h"
 
@@ -32,11 +39,11 @@ ATWDAIController::ATWDAIController(const FObjectInitializer& ObjectInitializer)
 	AISenseConfigSight->DetectionByAffiliation.bDetectNeutrals = false;
 	AISenseConfigSight->SightRadius = 5000.f;
 
-	//Enemies will never lose sight of our player we might want to change this
-	AISenseConfigSight->LoseSightRadius = 0.f;
+	//Enemies will never lose sight of our player i might want to change this
+	AISenseConfigSight->LoseSightRadius = 5500.f;
 
-	//We might want to change thiss too but we need to see how it plays out
-	AISenseConfigSight->PeripheralVisionAngleDegrees = 360.f;
+	//i might want to change thiss too but we need to see how it plays out
+	AISenseConfigSight->PeripheralVisionAngleDegrees = 90.f;
 
 	EnemyPerceptionComponent = CreateDefaultSubobject<UAIPerceptionComponent>("EnemyPerceptionComponent");
 	EnemyPerceptionComponent->ConfigureSense(*AISenseConfigSight);
@@ -77,11 +84,7 @@ void ATWDAIController::BeginPlay()
 		CrowdComp->SetGroupsToAvoid(1);
 		CrowdComp->SetCrowdCollisionQueryRange(CollisionQueryRange);
 	}
-	UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetPawn());
-	if (IsValid(ASC))
-	{
-		ASC->RegisterGameplayTagEvent(TWDGameplayTags::State::TWDGameplayTags_State_Death, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnDeathTagReceived);
-	}
+	
 }
 
 void ATWDAIController::OnPossess(APawn* InPawn)
@@ -89,27 +92,22 @@ void ATWDAIController::OnPossess(APawn* InPawn)
 
 	Super::OnPossess(InPawn);
 
+	DeathASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(InPawn);
+	if (UAbilitySystemComponent* ASC = DeathASC.Get())
+	{
+		DeathHandle = ASC->RegisterGameplayTagEvent(TWDGameplayTags::State::TWDGameplayTags_State_Death, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnDeathTagReceived);
+	}
+
 	StoneOfLife = Cast<AStoneOfLife>(UGameplayStatics::GetActorOfClass(this, AStoneOfLife::StaticClass()));
 
 	if (!IsValid(AITestProfileDatabase)) return;
-	if (!IsValid(StoneOfLife)) return;
 
-	ProfileTest = AITestProfileDatabase->GetAIProfileTest();
-
-	if (ProfileTest.bUseEQSForStructures)
-	{
-		if (UAttackSlotsComponent* AttackSlot = StoneOfLife->FindComponentByClass<UAttackSlotsComponent>())
-		{
-			if (AttackSlot->AreSlotsAvailable())
-			{
-				AddActorToPosibleTargetsList(StoneOfLife);
-			}
-		}
-	}
-	else
+	if (IsValid(StoneOfLife))
 	{
 		AddActorToPosibleTargetsList(StoneOfLife);
 	}
+
+	ProfileTest = AITestProfileDatabase->GetAIProfileTest();
 
 	if (!IsValid(BehaviourTree)) return;
 
@@ -117,19 +115,72 @@ void ATWDAIController::OnPossess(APawn* InPawn)
 
 	if (UBlackboardComponent* BlackboardComponent = GetBlackboardComponent())
 	{
-		Blackboard->SetValueAsObject(FName("TargetActor"), StoneOfLife);
+		Blackboard->SetValueAsObject(FName("TargetActor"), EvaluateNewTarget());
 	}
+}
+
+void ATWDAIController::OnUnPossess()
+{
+	ReleasePlayerEngagement();
+	EmptyReservedSlot();
+
+	if (UAbilitySystemComponent* ASC = DeathASC.Get())
+	{
+		ASC->RegisterGameplayTagEvent(TWDGameplayTags::State::TWDGameplayTags_State_Death, EGameplayTagEventType::NewOrRemoved).Remove(DeathHandle);
+	}
+
+	DeathHandle.Reset();
+	DeathASC.Reset();
+	VisiblePlayer.Reset();
+	PosibleTargets.Reset();
+	bIsRetreatingForHeal = false;
+
+	Super::OnUnPossess();
 }
 
 void ATWDAIController::OnEnemyPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 {
-	if (!ProfileTest.bConsiderThreatLevel) return;
+	if (!ProfileTest.bConsiderThreatLevel || !IsValid(Actor)) return;
 
+	ATWDPlayerCharacter* Player = Cast<ATWDPlayerCharacter>(Actor);
+	
+	if (!IsValid(Player)) return;
 
-	if (Stimulus.WasSuccessfullySensed() && Actor)
+	UBlackboardComponent* BlackboardComponent = GetBlackboardComponent();
+
+	if (Stimulus.WasSuccessfullySensed())
 	{
-		AddActorToPosibleTargetsList(Actor);
+		VisiblePlayer = Player;
+		GetWorldTimerManager().ClearTimer(AggroMemoryTimer);
+		LastSeenPlayerLocation = Stimulus.StimulusLocation;
+		AddActorToPosibleTargetsList(Player);
+
+		if (BlackboardComponent)
+		{
+			BlackboardComponent->ClearValue(TEXT("LastKnownPlayerLocation"));
+		}
+
+		return;
 	}
+
+	VisiblePlayer.Reset();
+	RemoveActorFromPosibleTargetsList(Player);
+
+	if (!RegisteredPlayer.IsValid() || !BlackboardComponent) return;
+
+	UE_LOG(LogTemp, Warning, TEXT("------------- LOST AGROOO ------------------"))
+
+	BlackboardComponent->ClearValue(TEXT("TargetActor"));
+	BlackboardComponent->ClearValue(TEXT("CanChaseTarget"));
+
+	if (ProfileTest.AggroMemorySeconds <= 0.f)
+	{
+		ReleasePlayerEngagement();
+		return;
+	}
+
+	GetWorld()->GetTimerManager().SetTimer(AggroMemoryTimer, this, &ThisClass::ReleasePlayerEngagement, ProfileTest.AggroMemorySeconds, false);
+	BlackboardComponent->SetValueAsVector(TEXT("LastKnownPlayerLocation"), LastSeenPlayerLocation);
 }
 
 void ATWDAIController::OnDeathTagReceived(const FGameplayTag Tag, int32 NewCount)
@@ -137,6 +188,8 @@ void ATWDAIController::OnDeathTagReceived(const FGameplayTag Tag, int32 NewCount
 	if (NewCount <= 0) return;
 
 	EmptyReservedSlot();
+	ReleasePlayerEngagement();
+	VisiblePlayer.Reset();
 
 	if (UBrainComponent* Brain = GetBrainComponent())
 	{
@@ -163,11 +216,15 @@ AActor* ATWDAIController::EvaluateNewTarget()
 
 		if (UAttackSlotsComponent* AttackSlot = StoneOfLife->FindComponentByClass<UAttackSlotsComponent>())
 		{
+			const ATWDEnemyCharacter* Enemy = Cast<ATWDEnemyCharacter>(GetPawn());
+
+			if (!IsValid(Enemy)) return nullptr;
+
 			if (AttackSlot->HasSlotAlreadyReserved(GetPawn()))
 			{
 				return StoneOfLife.Get();
 			}
-			else if (!AttackSlot->AreSlotsAvailable())
+			else if (!AttackSlot->AreSlotsAvailable(Enemy->bUseRangeSlots))
 			{
 				return nullptr;
 			}
@@ -177,8 +234,146 @@ AActor* ATWDAIController::EvaluateNewTarget()
 	return IsValid(StoneOfLife) ? StoneOfLife.Get() : nullptr;
 }
 
+ATWDEnemyHealer* ATWDAIController::FindClosestHealer()
+{
+	ATWDEnemyHealer* ClosestHealer = nullptr;
+	double ClosestDistanceSquared = MAX_dbl;
+
+	TArray<AActor*> HealersInWorld;
+
+	UGameplayStatics::GetAllActorsOfClass(this, ATWDEnemyHealer::StaticClass(), HealersInWorld);
+
+	for (int i = 0; i < HealersInWorld.Num(); i++)
+	{
+		ATWDEnemyHealer* Healer = Cast<ATWDEnemyHealer>(HealersInWorld[i]);
+
+		if (!IsValid(Healer) || Healer == GetPawn()) continue;
+
+		const UAbilitySystemComponent* ASC = Healer->GetAbilitySystemComponent();
+
+		if (!IsValid(ASC) || ASC->HasMatchingGameplayTag(TWDGameplayTags::State::TWDGameplayTags_State_Death)) continue;
+
+		const UTWDHealthSet* HealthSet = ASC->GetSet<UTWDHealthSet>();
+
+		if (!HealthSet || HealthSet->GetHealth() <= 0.f) continue;
+	
+		const double DistanceSquared = FVector::DistSquared2D(GetPawn()->GetActorLocation(), Healer->GetActorLocation());
+
+		if (DistanceSquared < ClosestDistanceSquared)
+		{
+			ClosestDistanceSquared = DistanceSquared;
+			ClosestHealer = Healer;
+		}
+	}
+
+	return ClosestHealer;		
+}
+
+bool ATWDAIController::UpdateRetreatForHeal()
+{
+	ATWDEnemyCharacter* Enemy = Cast<ATWDEnemyCharacter>(GetPawn());
+
+	if (ProfileTest.bDisableRetreatForHeal || !IsValid(Enemy) || Enemy->IsA<ATWDEnemyHealer>()) return false;
+
+	UBlackboardComponent* BlackboardComponent = GetBlackboardComponent();
+
+	if (!IsValid(BlackboardComponent)) return false;
+
+	const FName HealerKey("HealerTarget");
+	const FName InRangeKey("InHealRange");
+
+	
+	ATWDEnemyHealer* ClosestHealer = nullptr;
+
+	const UAbilitySystemComponent* ASC = Enemy->GetAbilitySystemComponent();
+	const UTWDHealthSet* HealthSet = IsValid(ASC) ? ASC->GetSet<UTWDHealthSet>() : nullptr;
+
+	if (HealthSet && HealthSet->GetHealth() > 0.f && HealthSet->GetMaxHealth() > 0.f)
+	{
+		const float HealthRatio = HealthSet->GetHealth() / HealthSet->GetMaxHealth();
+		const bool bNeedsHeal = bIsRetreatingForHeal ? HealthRatio < ProfileTest.ResumeCombatHealthRatio : HealthRatio <= ProfileTest.RetreatHealthRatio;
+
+		if (bNeedsHeal)
+		{
+			ClosestHealer = FindClosestHealer();
+		}
+	}
+
+	if (!IsValid(ClosestHealer))
+	{
+		if (bIsRetreatingForHeal)
+		{
+			bIsRetreatingForHeal = false;
+			BlackboardComponent->ClearValue(HealerKey);
+			BlackboardComponent->ClearValue(InRangeKey);
+		}
+
+		return false;
+	}
+
+	const bool bInHealRange = ClosestHealer->CanHealTarget(Enemy);
+	bIsRetreatingForHeal = true;
+
+	BlackboardComponent->SetValueAsObject(HealerKey, ClosestHealer);
+	BlackboardComponent->SetValueAsBool(InRangeKey, bInHealRange);
+
+	if (bInHealRange) return false;
+
+	if (BlackboardComponent->GetValueAsObject(TEXT("TargetActor")))
+	{
+		EmptyReservedSlot();
+		BlackboardComponent->ClearValue(TEXT("AttackLocation"));
+		BlackboardComponent->ClearValue(TEXT("TargetActor"));
+	}
+	return true;
+}
+
+bool ATWDAIController::UpdatePlayerAggroInvestigation()
+{
+	if (ATWDPlayerCharacter* Player = VisiblePlayer.Get())
+	{
+		LastSeenPlayerLocation = Player->GetActorLocation();
+		return false;
+	}
+
+	if (!GetWorld()->GetTimerManager().IsTimerActive(AggroMemoryTimer)) return false;
+
+	UBlackboardComponent* BlackboardComponent = GetBlackboardComponent();
+
+	const ATWDEnemyHealer* Healer = BlackboardComponent ? Cast<ATWDEnemyHealer>(BlackboardComponent->GetValueAsObject(TEXT("HealerTarget"))) : nullptr;
+
+	// we check to see if the enemy has a valid healer target (means that the enemy has to to heal) and if we lost sight of player and trying to go to the last seen location we check to see if that location is in the healer range to heal
+	if (!IsValid(BlackboardComponent) || !RegisteredPlayer.IsValid() || (IsValid(Healer) && !Healer->IsLocationInHealRange(LastSeenPlayerLocation)))
+	{
+		ReleasePlayerEngagement();
+		return false;
+	}
+
+	return true;
+}
+
+void ATWDAIController::ReleasePlayerEngagement()
+{
+	GetWorld()->GetTimerManager().ClearTimer(AggroMemoryTimer);
+
+	if (UPlayerChasingSlots* Registry = RegisteredPlayer.Get())
+	{
+		Registry->ReleaseAttacker(GetPawn());
+	}
+
+	RegisteredPlayer.Reset();
+
+	if (UBlackboardComponent* BlackboardComponent = GetBlackboardComponent())
+	{
+		BlackboardComponent->ClearValue(TEXT("LastKnownPlayerLocation"));
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("------------- ENEMY LOST ENGAGEMENT ------------------"))
+}
+
 AActor* ATWDAIController::SelectNewTarget()
 {
+
 	AActor* NewTarget = nullptr;
 
 	// we filter by attackslots if the AI profile is enable
@@ -190,12 +385,40 @@ AActor* ATWDAIController::SelectNewTarget()
 	// we filter the targets by distance
 	NewTarget = DistanceFilter(TargetCandidates);
 
+	if (ATWDPlayerCharacter* Player = Cast<ATWDPlayerCharacter>(NewTarget))
+	{
+		if (RegisteredPlayer.IsValid()) return Player;
+		UPlayerChasingSlots* PlayerChasingSlotsSlots = Player->FindComponentByClass<UPlayerChasingSlots>();
+
+		if (IsValid(PlayerChasingSlotsSlots) && PlayerChasingSlotsSlots->TryRegisterAttacker(GetPawn()))
+		{
+			RegisteredPlayer = PlayerChasingSlotsSlots;
+			return Player;
+		}
+		
+		// we need to filter again if the enemy doesnt have a slot available on the player
+
+		// we filter by attackslots if the AI profile is enable
+		TargetCandidates = ProfileTest.bUseEQSForStructures ? AttackSlotsFilter(PosibleTargets) : PosibleTargets;
+
+		TargetCandidates.Remove(Player);
+
+		// we filter the targets by threat
+		TargetCandidates = ThreatFilter(TargetCandidates);
+
+		// we filter the targets by distance
+		NewTarget = DistanceFilter(TargetCandidates);
+	}
+
 	return NewTarget;
 }
 
 TArray<AActor*> ATWDAIController::AttackSlotsFilter(const TArray<AActor*> ListToFilter)
 {
 	TArray<AActor*> TargetCandidates = ListToFilter;
+
+	const ATWDEnemyCharacter* Enemy = Cast<ATWDEnemyCharacter>(GetPawn());
+	if (!IsValid(Enemy)) return {};
 
 	for (AActor* Candidate : ListToFilter)
 	{
@@ -215,7 +438,7 @@ TArray<AActor*> ATWDAIController::AttackSlotsFilter(const TArray<AActor*> ListTo
 
 		if (UAttackSlotsComponent* AttackSlot = Candidate->FindComponentByClass<UAttackSlotsComponent>())
 		{
-			if (!AttackSlot->HasSlotAlreadyReserved(GetPawn()) && !AttackSlot->AreSlotsAvailable())
+			if (!AttackSlot->HasSlotAlreadyReserved(GetPawn()) && !AttackSlot->AreSlotsAvailable(Enemy->bUseRangeSlots))
 			{
 				TargetCandidates.Remove(Candidate);
 			}

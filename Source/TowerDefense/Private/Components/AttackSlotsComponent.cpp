@@ -22,8 +22,19 @@ void UAttackSlotsComponent::BeginPlay()
 
 	if (IsValid(SlotsQuery))
 	{
-		FEnvQueryRequest Request(SlotsQuery, OwnerActor);
-		const int32 RequestId = Request.Execute(EEnvQueryRunMode::AllMatching, this, &UAttackSlotsComponent::OnSlotsGenerated);
+		FEnvQueryRequest RequestMelee(SlotsQuery, OwnerActor);
+		const int32 RequestId = RequestMelee.Execute(EEnvQueryRunMode::AllMatching, this, &UAttackSlotsComponent::OnMeleeSlotsGenerated);
+
+		if (RequestId == INDEX_NONE)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("%s: Requst failed"), *GetNameSafe(OwnerActor));
+		}		
+	}
+
+	if (IsValid(RangeSlotsQuery))
+	{
+		FEnvQueryRequest RequestRange(RangeSlotsQuery, OwnerActor);
+		const int32 RequestId = RequestRange.Execute(EEnvQueryRunMode::AllMatching, this, &UAttackSlotsComponent::OnRangeSlotsGenerated);
 
 		if (RequestId == INDEX_NONE)
 		{
@@ -35,45 +46,50 @@ void UAttackSlotsComponent::BeginPlay()
 void UAttackSlotsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-
 }
 
-void UAttackSlotsComponent::OnSlotsGenerated(TSharedPtr<FEnvQueryResult> Result)
+void UAttackSlotsComponent::OnMeleeSlotsGenerated(TSharedPtr<FEnvQueryResult> Result)
+{
+	AddGeneratedSlots(Result, false);
+}
+
+void UAttackSlotsComponent::OnRangeSlotsGenerated(TSharedPtr<FEnvQueryResult> Result)
+{
+	AddGeneratedSlots(Result, true);
+}
+
+void UAttackSlotsComponent::AddGeneratedSlots(TSharedPtr<FEnvQueryResult> Result, bool bIsSlotRange)
 {
 	if (!Result.IsValid() || !Result->IsSuccessful())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("%s: query-ul pentru sloturi a esuat"), *GetNameSafe(GetOwner()));
 		return;
 	}
 
 	TArray<FVector> SlotLocations;
 	Result->GetAllAsLocations(SlotLocations);
 
-	for (int i = 0; i < SlotLocations.Num(); i++)
+	for (FVector Location : SlotLocations)
 	{
-		FVector& Location = SlotLocations[i];
 		Location.Z = SlotWorldZ;
-
 		FSlotInfo SlotInfo;
 		SlotInfo.SlotLocations = Location;
-		SlotInfo.SlotID = i;
-
+		SlotInfo.SlotID = SlotAvailabilityList.Num();
+		SlotInfo.bIsRangeSlot = bIsSlotRange;
 		SlotAvailabilityList.Add(SlotInfo);
 	}
 
-	UE_LOG(LogTemp, Display, TEXT("%s: %d sloturi generate"), *GetNameSafe(GetOwner()), SlotLocations.Num());
-	for (const FSlotInfo& Slots : SlotAvailabilityList)
+	for (const FSlotInfo& Slot : SlotAvailabilityList)
 	{
-		DrawDebugSphere(GetWorld(), Slots.SlotLocations, 18.f, 12, FColor::Green, false, 5000.f);
+		DrawDebugSphere(GetWorld(), Slot.SlotLocations, 18.f, 12, FColor::Green, false, 5000.f);
 	}
 }
 
 
-bool UAttackSlotsComponent::AreSlotsAvailable()
+bool UAttackSlotsComponent::AreSlotsAvailable(bool bWantsRangeSlot)
 {
-	for (const FSlotInfo& Slots : SlotAvailabilityList)
+	for (const FSlotInfo& Slot : SlotAvailabilityList)
 	{
-		if (!Slots.ReservedBy.IsValid())
+		if (Slot.bIsRangeSlot == bWantsRangeSlot && !Slot.ReservedBy.IsValid())
 		{
 			return true;
 		}
@@ -81,15 +97,14 @@ bool UAttackSlotsComponent::AreSlotsAvailable()
 
 	return false;
 }
-
 
 bool UAttackSlotsComponent::HasSlotAlreadyReserved(const APawn* PawnToCheck)
 {
-	for (const FSlotInfo& Slots : SlotAvailabilityList)
+	for (const FSlotInfo& Slot : SlotAvailabilityList)
 	{
-		if (!Slots.ReservedBy.IsValid()) continue;
+		if (!Slot.ReservedBy.IsValid()) continue;
 
-		if (Slots.ReservedBy == PawnToCheck)
+		if (Slot.ReservedBy == PawnToCheck)
 		{
 			return true;
 		}
@@ -97,7 +112,7 @@ bool UAttackSlotsComponent::HasSlotAlreadyReserved(const APawn* PawnToCheck)
 	return false;
 }
 
-bool UAttackSlotsComponent::TryReserveSlotForPawn(APawn* PawnToReserve, FVector& OutLocation)
+bool UAttackSlotsComponent::TryReserveSlotForPawn(APawn* PawnToReserve, bool bWantsRangeSlot,FVector& OutLocation)
 {
 	if (!IsValid(PawnToReserve))
 	{
@@ -119,7 +134,7 @@ bool UAttackSlotsComponent::TryReserveSlotForPawn(APawn* PawnToReserve, FVector&
 		}
 	}
 
-	if (!AreSlotsAvailable())
+	if (!AreSlotsAvailable(bWantsRangeSlot))
 	{
 		//UE_LOG(LogTemp, Warning, TEXT("No Slots available"));
 		return false;
@@ -130,17 +145,18 @@ bool UAttackSlotsComponent::TryReserveSlotForPawn(APawn* PawnToReserve, FVector&
 	int32 SlotId = INDEX_NONE;
 	
 
-	for (const FSlotInfo& Slots : SlotAvailabilityList)
+	for (const FSlotInfo& Slot : SlotAvailabilityList)
 	{
-		if (Slots.ReservedBy.IsValid()) continue;
+		if (Slot.bIsRangeSlot != bWantsRangeSlot) continue;
+		if (Slot.ReservedBy.IsValid()) continue;
 
-		float DistanceBetweenTargets = FVector::Dist2D(Slots.SlotLocations, PawnToReserve->GetActorLocation());
+		float DistanceBetweenTargets = FVector::Dist2D(Slot.SlotLocations, PawnToReserve->GetActorLocation());
 
 		if (SmallestDistance > DistanceBetweenTargets)
 		{
 			SmallestDistance = DistanceBetweenTargets;
-			SlotLocation = Slots.SlotLocations;
-			SlotId = Slots.SlotID;
+			SlotLocation = Slot.SlotLocations;
+			SlotId = Slot.SlotID;
 		}
 	}
 

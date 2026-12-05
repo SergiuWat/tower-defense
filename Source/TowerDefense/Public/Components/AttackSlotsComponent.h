@@ -21,6 +21,8 @@ public:
 
 	int32 SlotID = 0;
 
+	bool bIsRangeSlot = false;
+
 	UPROPERTY()
 	TWeakObjectPtr<APawn> ReservedBy;
 };
@@ -46,16 +48,21 @@ private:
 	UPROPERTY(EditDefaultsOnly)
 	TObjectPtr<UEnvQuery> SlotsQuery;
 
+	UPROPERTY(EditDefaultsOnly)
+	TObjectPtr<UEnvQuery> RangeSlotsQuery;
+
 	TArray<FSlotInfo> SlotAvailabilityList;
 
-	void OnSlotsGenerated(TSharedPtr<FEnvQueryResult> Result);
+	void OnMeleeSlotsGenerated(TSharedPtr<FEnvQueryResult> Result);
+	void OnRangeSlotsGenerated(TSharedPtr<FEnvQueryResult> Result);
+	void AddGeneratedSlots(TSharedPtr<FEnvQueryResult> Result, bool bIsSlotRange);
 
 
 public:
 
 	bool HasSlotAlreadyReserved(const APawn* PawnToCheck);
-	bool AreSlotsAvailable();
-	bool TryReserveSlotForPawn(APawn* PawnToReserve, FVector& OutLocation);
+	bool AreSlotsAvailable(bool bWantsRangeSlot);
+	bool TryReserveSlotForPawn(APawn* PawnToReserve, bool bWantsRangeSlot,FVector& OutLocation);
 	void ReleaseSlotForPawn(APawn* PawnToRelease);
 		
 };

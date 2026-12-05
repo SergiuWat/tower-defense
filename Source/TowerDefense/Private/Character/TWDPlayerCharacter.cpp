@@ -12,6 +12,7 @@
 #include "Data/StartUpDatabase.h"
 #include "AbilitySystem/AttributeSets/TWDHealthSet.h"
 #include "UI/TWDHud.h"
+#include "Components/PlayerChasingSlots.h"
 
 #include "TWDDebugHelper.h"
 
@@ -33,7 +34,8 @@ ATWDPlayerCharacter::ATWDPlayerCharacter()
 	FollowCamera->SetupAttachment(CameraBoom);
 	FollowCamera->bUsePawnControlRotation = false;
 
-	CombatComponent = CreateDefaultSubobject<UPlayerCharacterCombatComponent>("CombatComponent");
+	CombatComponent = CreateDefaultSubobject<UPlayerCharacterCombatComponent>("Combat Component");
+	PlayerChasingSlotsComponent = CreateDefaultSubobject<UPlayerChasingSlots>("Chasin Slots Component");
 
 	GetCharacterMovement()->bOrientRotationToMovement = false;
 

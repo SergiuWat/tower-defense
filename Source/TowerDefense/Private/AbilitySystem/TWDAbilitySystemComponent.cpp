@@ -83,6 +83,4 @@ void UTWDAbilitySystemComponent::TrySendIntialAttributeGameplayEffectToSelf(FGam
 	{
 		ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
 	}
-
-
 }

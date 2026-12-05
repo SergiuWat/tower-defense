@@ -7,6 +7,8 @@
 #include "TWDGameplayTags.h"
 #include "Character/TWDEnemyCharacter.h"
 #include "AbilitySystemGlobals.h"
+#include "Components/BaseCombatComponent.h"
+#include "Weapons/WeaponBase.h"
 
 void UDeath::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
@@ -24,6 +26,24 @@ void UDeath::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGam
 	checkf(IsValid(DeathMontage), TEXT("Please provide a valid HitReactMontage"));
 	
 	GetAvatarActorFromActorInfo()->SetLifeSpan(DeathDuration);
+
+	UBaseCombatComponent* CombatComponent = GetAvatarActorFromActorInfo()->FindComponentByClass<UBaseCombatComponent>();
+	if (CombatComponent)
+	{
+		AWeaponBase* PrimaryWeapon = CombatComponent->GetCharacterPrimayWeaponEquipped();
+
+		if (IsValid(PrimaryWeapon))
+		{
+			PrimaryWeapon->SetLifeSpan(DeathDuration);
+		}
+
+		AWeaponBase* SecundaryWeapon = CombatComponent->GetCharacterSecundaryWeaponEquipped();
+
+		if (IsValid(SecundaryWeapon))
+		{
+			SecundaryWeapon->SetLifeSpan(DeathDuration);
+		}
+	}
 
 	if (!IsValid(DeathMontage))
 	{

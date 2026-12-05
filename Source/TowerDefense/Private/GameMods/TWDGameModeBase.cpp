@@ -32,7 +32,7 @@ void ATWDGameModeBase::StartPlay()
 
 		if (!IsValid(Spawner)) continue;
 
-		Spawner->ActivateSpawn();
+		//Spawner->ActivateSpawn();
 		Spawner->OnEnemySpawnInTheWorld.AddUniqueDynamic(this, &ThisClass::OnEnemySpawnInTheWorld);
 		
 		CachedSpawnwers.AddUnique(Spawner);		
@@ -60,15 +60,15 @@ void ATWDGameModeBase::OnEnemySpawnInTheWorld(AActor* SpawnedActor)
 void ATWDGameModeBase::UpdateUITimerFinished()
 {
 	NextWaveSecondsPassed--;
-	UE_LOG(LogTemp, Warning, TEXT("Seconde Until Next Wave: %f"), NextWaveSecondsPassed);
+	//UE_LOG(LogTemp, Warning, TEXT("Seconde Until Next Wave: %f"), NextWaveSecondsPassed);
 
 	if (NextWaveSecondsPassed <= 0)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Wave Spawned"));
 
-		MaxWeight = MaxWeight * (WaveNumber * WaveMaxWeightInfluence);
+		MaxWeight = MaxWeight + (WaveNumber * WaveMaxWeightInfluence);
 
-
+		CachedSpawnwers[1]->StartSpawning(MaxWeight);
 
 		GetWorld()->GetTimerManager().ClearTimer(UpdateUITimerHandle);
 	}

@@ -28,20 +28,43 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Spawn Information")
 	TArray<TSubclassOf<ATWDEnemyCharacter>> TypesOfEnemiesToSpawn;
 
+	//
+	// individual enemy weight (these should be added in the enemy class but put them in here because its easier to edit them)
+	//
+
 	UPROPERTY(EditAnywhere, Category = "Spawn Information")
-	float SkeliMeleeWeight;
+	float SkeliMeleeWeight = 0.7f;
+
+	UPROPERTY(EditAnywhere, Category = "Spawn Information", meta = (ClampMin = "0", ClampMax = "1"))
+	float SkeliRangeWeight = 1.f;
+
+	UPROPERTY(EditAnywhere, Category = "Spawn Information")
+	float GhostHealWeight = 1.5;
+
+
+	//
+	// max weight pe enemy type
+	//
+
+	UPROPERTY(EditAnywhere, Category = "Spawn Information")
+	float MaxSkeliMeleeWeight;
+	
+	UPROPERTY(EditAnywhere, Category = "Spawn Information")
+	float MaxSkeliRangeWeight;	
+
+	UPROPERTY(EditAnywhere, Category = "Spawn Information")
+	float MaxGhostHealWeight;
+
+
+	//
+	// max weight influence pe enemy type
+	//
 
 	UPROPERTY(EditAnywhere, Category = "Spawn Information", meta = (ClampMin = "0", ClampMax = "1"))
 	float MaxWeightSkeliMeleeInfluence = 0.5f;
 
-	UPROPERTY(EditAnywhere, Category = "Spawn Information")
-	float SkeliRangeWeight;
-
 	UPROPERTY(EditAnywhere, Category = "Spawn Information", meta = (ClampMin = "0", ClampMax = "1"))
 	float MaxWeightSkeliRangeInfluence = 0.3f;
-
-	UPROPERTY(EditAnywhere, Category = "Spawn Information")
-	float GhostHealWeight;
 
 	UPROPERTY(EditAnywhere, Category = "Spawn Information", meta = (ClampMin = "0", ClampMax = "1"))
 	float MaxWeightGhostHealInfluence = 0.2f;
@@ -79,5 +102,9 @@ private:
 
 	UFUNCTION()
 	void SpawnEnemy();
+
+	float CurrentSkeliMeleeWeightSpawned;
+	float CurrentSkeliRangeWeightSpawned;
+	float CurrentGhostHealWeightSpawned;
 
 };

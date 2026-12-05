@@ -103,8 +103,6 @@ void UTWDMeleeAttackNotify::SendEventsToActors(USkeletalMeshComponent* MeshComp,
 		Payload.Target = Target;
 		Payload.Instigator = Attacker;
 		Payload.ContextHandle = ContextHandle;
-		Payload.Instigator = MeshComp->GetOwner();
-
 
 		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Attacker, TWDGameplayTags::Event::Weapon::TWDGameplayTags_Event_Weapon_MeleeHit, Payload);
 	}

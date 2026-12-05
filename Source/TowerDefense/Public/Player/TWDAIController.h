@@ -12,6 +12,10 @@ class UAISenseConfig_Sight;
 class AStoneOfLife;
 class UBehaviorTree;
 class UAIProfileDataBase;
+class ATWDEnemyHealer;
+class ATWDPlayerCharacter;
+class UPlayerChasingSlots;
+class UAbilitySystemComponent;
 struct FGameplayTag;
 struct FGameplayTagContainer;
 
@@ -47,12 +51,17 @@ public:
 	void EmptyReservedSlot();
 
 	AActor* EvaluateNewTarget();
+	ATWDEnemyHealer* FindClosestHealer();
+	bool UpdateRetreatForHeal();
 
+	bool UpdatePlayerAggroInvestigation();
+	void ReleasePlayerEngagement();
 	
 protected:
 
 	virtual void BeginPlay() override;
 	virtual void OnPossess(APawn* InPawn) override;
+	virtual void OnUnPossess() override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UAIPerceptionComponent> EnemyPerceptionComponent;
@@ -75,6 +84,8 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Detour Crowd Avoidance Config")
 	bool bEnableDetourCrowdAvoidance = true;
 
+	bool bIsRetreatingForHeal = false;
+
 	// that editcondition lets us to edit this variable only when bEnableDetourCrowdAvoidance is true
 	// that UIMin and UIMax is letting us having a slider in the editor with the interval of UIMin and UIMax
 	UPROPERTY(EditDefaultsOnly, Category = "Detour Crowd Avoidance Config", meta = (EditCondition = "bEnableDetourCrowdAvoidance", UIMin= "1", UIMax="4"))
@@ -93,4 +104,15 @@ private:
 	TArray<AActor*> AttackSlotsFilter(const TArray<AActor*> ListToFilter);
 	TArray<AActor*> ThreatFilter(const TArray<AActor*> ListToFilter);
 	AActor* DistanceFilter(const TArray<AActor*> ListToFilter);
+
+	//
+	// investigation variables
+	//
+	FTimerHandle AggroMemoryTimer;
+
+	TWeakObjectPtr<ATWDPlayerCharacter> VisiblePlayer;
+	TWeakObjectPtr<UPlayerChasingSlots> RegisteredPlayer;
+	TWeakObjectPtr<UAbilitySystemComponent> DeathASC;
+
+	FVector LastSeenPlayerLocation = FVector::ZeroVector;
 };

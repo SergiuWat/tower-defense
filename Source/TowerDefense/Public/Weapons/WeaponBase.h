@@ -28,12 +28,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "WeaponData")
 	float BaseDamage = 20;
 
+	UPROPERTY(EditDefaultsOnly, Category = "WeaponData")
+	FName SocketToAttach;
+
 protected:
 
 	virtual void BeginPlay() override;
 
-	UPROPERTY(EditDefaultsOnly, Category = "WeaponData")
-	FName SocketToAttach;
 
 private:
 
