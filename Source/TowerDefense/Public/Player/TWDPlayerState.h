@@ -7,6 +7,9 @@
 #include "AbilitySystemInterface.h"
 #include "TWDPlayerState.generated.h"
 
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnGoldChanged, int32);
+
 class UTWDHealthSet;
 class UTWDManaSet;
 class UTWDLevelSet;
@@ -24,9 +27,18 @@ public:
 
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
+	FOnGoldChanged OnGoldChanged;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Gold")
+	int32 RestoreHPCost = 30;
+
+	void AddGold(int32 Amount);
+	bool TrySpendGold(int32 Cost);
+	void RestorePlayerFullHp();
+
 private:
 
-	UPROPERTY(VisibleAnywhere, Category = "Crash|Abilities")
+	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UTWDAbilitySystemComponent> AbilitySystemComponent;
 
 	UPROPERTY()
@@ -38,5 +50,10 @@ private:
 	UPROPERTY()
 	TObjectPtr<UTWDLevelSet> LevelSet;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Gold")
+	int32 Gold = 0;
 
+public:
+
+	FORCEINLINE int32 GetGold() const { return Gold; }
 };

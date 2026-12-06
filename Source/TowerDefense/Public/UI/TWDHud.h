@@ -32,11 +32,17 @@ public:
 	TObjectPtr<UCharacterOverlay> CharacterOverlay;
 
 	void TryInitializeOverlay();
+	
+	void OpenInteractionWindow(bool bShowInteractionWindow);
+	void ShowInteractionText(bool bShowInteractionText);
 
 	void HandleHealthChange(const FOnAttributeChangeData& Data);
 	void HandleManaChange(const FOnAttributeChangeData& Data);
 	void HandleXpChange(const FOnAttributeChangeData& Data);
 	void HandleLevelChange(const FOnAttributeChangeData& Data);
+
+	UFUNCTION()
+	void HandleGoldChange(int32 NewGold);
 
 
 	void RefreshHUD();
@@ -45,10 +51,12 @@ public:
 	void RefreshMana();
 	void RefreshXp();
 	void RefreshLevel();
+	void RefreshGold();
 
 	//
 	// Delegate Handles
 	//
+
 	FDelegateHandle HealthChangedHandle;
 	FDelegateHandle MaxHealthChangedHandle;
 
@@ -58,4 +66,15 @@ public:
 	FDelegateHandle XpChangedHandle;
 	FDelegateHandle MaxXpChangedHandle;
 	FDelegateHandle LevelChangedHandle;
+
+	FDelegateHandle GoldChangedHandle;
+
+private:
+
+	UPROPERTY()
+	TObjectPtr<AActor> StructureType;
+
+public:
+
+	FORCEINLINE void SetStructure(AActor* NewStructure) { StructureType = NewStructure; }
 };

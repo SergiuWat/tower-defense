@@ -9,6 +9,11 @@
 #include "AbilitySystemGlobals.h"
 #include "Components/BaseCombatComponent.h"
 #include "Weapons/WeaponBase.h"
+#include "Character/TWDPlayerCharacter.h"
+#include "Towers/TowerBase.h"
+#include "Kismet/GameplayStatics.h"
+#include "Player/TWDPlayerController.h"
+#include "Player/TWDPlayerState.h"
 
 void UDeath::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
@@ -21,6 +26,7 @@ void UDeath::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGam
 	if (TriggerEventData)
 	{
 		TryGrantingXP();
+		TryGrantingGold();
 	}
 
 	checkf(IsValid(DeathMontage), TEXT("Please provide a valid HitReactMontage"));
@@ -67,13 +73,36 @@ void UDeath::TryGrantingXP()
 {
 	if (ATWDEnemyCharacter* Enemy = Cast<ATWDEnemyCharacter>(GetAvatarActorFromActorInfo()))
 	{
+		if (!IsValid(CurrentEventData.Instigator)) return;
 
 		UAbilitySystemComponent* TargetASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(CurrentEventData.Instigator);
+
+		if (!IsValid(TargetASC)) return;
 
 		const FGameplayTag& XpTag = TWDGameplayTags::Enemies::Data::TWDGameplayTags_Enemies_Data_Xp;
 
 		TrySendGameplayEffectToActor(TargetASC, FGameplayEffectContextHandle(), XPRewardEffectClass, XpTag, Enemy->XPReward);
 		
 	}
+}
 
+void UDeath::TryGrantingGold()
+{
+	if (ATWDEnemyCharacter* Enemy = Cast<ATWDEnemyCharacter>(GetAvatarActorFromActorInfo()))
+	{
+		if (!IsValid(CurrentEventData.Instigator)) return;
+
+		if (CurrentEventData.Instigator->IsA(ATWDPlayerCharacter::StaticClass()) || CurrentEventData.Instigator->IsA(ATowerBase::StaticClass()))
+		{
+			ATWDPlayerController* PlayerController = Cast<ATWDPlayerController>(UGameplayStatics::GetPlayerController(this, 0));
+			
+			if (!IsValid(PlayerController)) return;
+
+			ATWDPlayerState* PlayerState = Cast<ATWDPlayerState>(PlayerController->PlayerState);
+
+			if (!IsValid(PlayerState)) return;
+
+			PlayerState->AddGold(Enemy->GoldReward);
+		}
+	}
 }

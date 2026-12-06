@@ -24,6 +24,7 @@ public:
 	// Need for AI this is from IGenericTeamAgentInterface
 	virtual FGenericTeamId GetGenericTeamId() const override;
 
+	bool bIsInteractionWindowOpened = false;
 protected:
 
 	virtual void SetupInputComponent() override;
@@ -32,7 +33,7 @@ protected:
 
 private:
 	
-	// We need this so the AI can now who is enemy and who is friendly
+	// We need this so the AI can know who is enemy and who is friendly
 	FGenericTeamId PlayerCharacterTeamID;
 
 	// Input actions and functions
@@ -55,6 +56,12 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> BlockAction;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> InteractionAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> CloseCurrentWidgetAction;
+
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void Jump();
@@ -62,10 +69,13 @@ private:
 	void LightAttack();
 	void BlockPressed();
 	void BlockReleased();
+	void OpenInteractionWindow();
+	void CloseCurrentWidgetWindow();
 
 	void ActivateAbility(const FGameplayTag& AbilityTag);
 	void CancelAbilities(const FGameplayTagContainer& CancelAbilitiesTagContainer);
 
 	// Input actions and functions
+
 
 };

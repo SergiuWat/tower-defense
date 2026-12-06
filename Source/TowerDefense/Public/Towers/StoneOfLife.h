@@ -16,6 +16,7 @@ class UGameplayEffect;
 class UWidgetComponent;
 class UAttackSlotsComponent;
 class UStructureDestructionComponent;
+class ATWDHud;
 struct FGameplayEventData;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnStoneOfLifeDestroyed);
@@ -29,6 +30,12 @@ public:
 
 	AStoneOfLife();
 	virtual void Tick(float DeltaTime) override;
+
+	UFUNCTION()
+	void OnInteractionOverlapBegin(class UPrimitiveComponent* OverlappedComp, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
+
+	UFUNCTION()
+	void OnInteractionOverlapEnd(class UPrimitiveComponent* OverlappedComp, class AActor* OtherActor, class UPrimitiveComponent* OtherComp, int32 OtherBodyIndex);
 
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	virtual FGenericTeamId GetGenericTeamId() const override;
@@ -60,6 +67,9 @@ private:
 	TObjectPtr<USphereComponent> SphereCollision;
 
 	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USphereComponent> InteractCollision;
+
+	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UAttackSlotsComponent> AttackSlots;
 
 	UPROPERTY(VisibleAnywhere)
@@ -67,6 +77,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStructureDestructionComponent> StructureDestructionComponent;
+
+	UPROPERTY()
+	TWeakObjectPtr<ATWDHud> CachedHUD;
 
 	UPROPERTY()
 	TObjectPtr<UTWDHealthSet> HealthSet;

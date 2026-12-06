@@ -8,6 +8,9 @@
 
 class UProgressBar;
 class UTextBlock;
+class UTowerPanel;
+class ATowerBase;
+class UStructureManager;
 /**
  * 
  */
@@ -30,8 +33,27 @@ public:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> LevelText;
 
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> GoldText;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> InteractionText;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTowerPanel> TowerPanel;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UStructureManager> StructureManager;
+
 	void UpdateHealth(float Health, float MaxHealth);
 	void UpdateMana(float Mana, float MaxMana);
 	void UpdateXp(float Xp, float MaxXp);
 	void UpdateLevelText(float CurrentLevel);
+	void UpdateGoldText(int32 CurrentGold);
+
+	void ShowInteractionText(bool bShowText);
+	void ShowTowerPanel(ATowerBase* SelectedTower);
+	void ShowStructureManager();
+	void HideStructureManager();
+	void HideTowerPanel();
 };

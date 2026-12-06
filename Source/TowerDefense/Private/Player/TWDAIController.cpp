@@ -40,7 +40,7 @@ ATWDAIController::ATWDAIController(const FObjectInitializer& ObjectInitializer)
 	AISenseConfigSight->SightRadius = 5000.f;
 
 	//Enemies will never lose sight of our player i might want to change this
-	AISenseConfigSight->LoseSightRadius = 5500.f;
+	AISenseConfigSight->LoseSightRadius = 2000.f;
 
 	//i might want to change thiss too but we need to see how it plays out
 	AISenseConfigSight->PeripheralVisionAngleDegrees = 90.f;

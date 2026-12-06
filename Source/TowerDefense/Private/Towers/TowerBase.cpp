@@ -16,6 +16,8 @@
 #include "UI/EnemiesResourcesBar.h"
 #include "Components/AttackSlotsComponent.h"
 #include "Components/StructureDestructionComponent.h"
+#include "Player/TWDPlayerState.h"
+#include "UI/TWDHud.h"
 
 ATowerBase::ATowerBase()
 {
@@ -36,6 +38,13 @@ ATowerBase::ATowerBase()
 	SphereCollision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	SphereCollision->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Ignore);
 	SphereCollision->SetCollisionResponseToChannel(ECC_Pawn, ECollisionResponse::ECR_Overlap);
+
+	InteractCollision = CreateDefaultSubobject<USphereComponent>("Interaction Collision");
+	InteractCollision->SetupAttachment(GetRootComponent());
+
+	InteractCollision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	InteractCollision->SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Ignore);
+	InteractCollision->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Overlap);
 
 	GlobeNiagaraComponent = CreateDefaultSubobject<UNiagaraComponent>("Globe Niagara Component");
 	GlobeNiagaraComponent->SetupAttachment(GlobeVFXPosition);
@@ -65,6 +74,11 @@ ATowerBase::ATowerBase()
 void ATowerBase::BeginPlay()
 {
 	Super::BeginPlay();
+
+
+
+	InitialMeshCollision = MeshComponent->GetCollisionEnabled();
+	InitialRangeCollision = SphereCollision->GetCollisionEnabled();
 
 	AbilitySystemComponent->InitAbilityActorInfo(this, this);
 
@@ -102,6 +116,9 @@ void ATowerBase::BeginPlay()
 
 	SphereCollision->OnComponentBeginOverlap.AddDynamic(this, &ATowerBase::OnOverlapBegin);
 	SphereCollision->OnComponentEndOverlap.AddDynamic(this, &ATowerBase::OnOverlapEnd);
+
+	InteractCollision->OnComponentBeginOverlap.AddDynamic(this, &ATowerBase::OnInteractionOverlapBegin);
+	InteractCollision->OnComponentEndOverlap.AddDynamic(this, &ATowerBase::OnInteractionOverlapEnd);
 }
 
 void ATowerBase::Tick(float DeltaTime)
@@ -113,9 +130,7 @@ void ATowerBase::Tick(float DeltaTime)
 		LaserNiagaraComponent->SetNiagaraVariableVec3(FString("User.LaserEnd"), FVector(CurrentTarget->GetActorLocation()));
 		LaserHitNiagaraComponent->SetWorldLocation(CurrentTarget->GetActorLocation());
 	}
-
 }
-
 
 UAbilitySystemComponent* ATowerBase::GetAbilitySystemComponent() const
 {
@@ -124,7 +139,7 @@ UAbilitySystemComponent* ATowerBase::GetAbilitySystemComponent() const
 
 void ATowerBase::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
-	if (!IsValid(OtherActor)) return;
+	if (bIsTowerDestroyed || !IsValid(OtherActor)) return;
 
 	if (UTWDFunctionLibrary::IsTargetHostile(this, OtherActor))
 	{
@@ -134,6 +149,47 @@ void ATowerBase::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* Oth
 		{
 			SelectNewTarget();
 		}
+	}
+}
+
+void ATowerBase::OnOverlapEnd(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
+{
+	if (UTWDFunctionLibrary::IsTargetHostile(this, OtherActor))
+	{
+		EnemiesInRange.Remove(OtherActor);
+
+		if (CurrentTarget == OtherActor)
+		{
+			UnbindTargetASC();
+			SelectNewTarget();
+		}
+	}
+}
+
+void ATowerBase::OnInteractionOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	if (!IsValid(OtherActor) || !OtherActor->ActorHasTag("Player")) return;
+
+	CachedHUD = !CachedHUD.IsValid() ? Cast<ATWDHud>(GetWorld()->GetFirstPlayerController()->GetHUD()) : CachedHUD;
+
+	if (CachedHUD.IsValid())
+	{
+		CachedHUD.Get()->SetStructure(this);
+		CachedHUD.Get()->ShowInteractionText(true);
+	}
+}
+
+void ATowerBase::OnInteractionOverlapEnd(UPrimitiveComponent * OverlappedComp, AActor * OtherActor, UPrimitiveComponent * OtherComp, int32 OtherBodyIndex)
+{
+	if (!IsValid(OtherActor) || !OtherActor->ActorHasTag("Player")) return;
+
+	CachedHUD = !CachedHUD.IsValid() ? Cast<ATWDHud>(GetWorld()->GetFirstPlayerController()->GetHUD()) : CachedHUD;
+
+	if (CachedHUD.IsValid())
+	{
+		CachedHUD.Get()->SetStructure(nullptr);
+		CachedHUD.Get()->ShowInteractionText(false);
+		CachedHUD.Get()->OpenInteractionWindow(false);
 	}
 }
 
@@ -156,21 +212,93 @@ void ATowerBase::OnTowerDestruction(const FGameplayEventData* Payload)
 	WidgetComponent->SetVisibility(false);
 
 	StructureDestructionComponent->BeginDestruction(MeshComponent);
-
 }
 
-void ATowerBase::OnOverlapEnd(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
+bool ATowerBase::TryRebuild(ATWDPlayerState* PlayerState)
 {
-	if (UTWDFunctionLibrary::IsTargetHostile(this, OtherActor))
-	{
-		EnemiesInRange.Remove(OtherActor);
+	if (!bIsTowerDestroyed ) return false;
+	if (!IsValid(PlayerState) || !PlayerState->TrySpendGold(GetRebuildCost())) return false;
 
-		if (CurrentTarget == OtherActor)
-		{
-			UnbindTargetASC();
-			SelectNewTarget();
-		}
-	}
+	StructureDestructionComponent->RemoveDestruction();
+	HealthSet->SetHealth(HealthSet->GetMaxHealth());
+
+	MeshComponent->SetVisibility(true);
+	MeshComponent->SetCollisionEnabled(InitialMeshCollision);
+	WidgetComponent->SetVisibility(true);
+	GlobeNiagaraComponent->Activate();
+
+	bIsTowerDestroyed = false;
+	SphereCollision->SetCollisionEnabled(InitialRangeCollision);
+	SphereCollision->UpdateOverlaps();
+	return true;
+}
+
+bool ATowerBase::TryRepair(ATWDPlayerState* PlayerState)
+{
+	if (!IsValid(PlayerState)) return false;
+
+	const int32 Cost = GetRepairCost();
+	if (Cost <= 0 || !PlayerState->TrySpendGold(Cost)) return false;
+
+	HealthSet->SetHealth(HealthSet->GetMaxHealth());
+	return true;
+}
+
+bool ATowerBase::TryUpgradeDamage(ATWDPlayerState* PlayerState)
+{
+	if (bIsTowerDestroyed || DamageLevel >= MaxUpgradeLevel) return false;
+	if (DamagePerUpgrade <= 0.f || !IsValid(PlayerState) || !PlayerState->TrySpendGold(DamageUpgradeCost)) return false;
+
+	DamageLevel++;
+	Damage += DamagePerUpgrade;
+	return true;
+}
+
+bool ATowerBase::TryUpgradeHealth(ATWDPlayerState* PlayerState)
+{
+	if (bIsTowerDestroyed || HealthLevel >= MaxUpgradeLevel) return false;
+	if (!IsValid(HealthSet) || HealthSet->GetMaxHealth() <= 0.f || HealthPerUpgrade <= 0.f) return false;
+	if (!IsValid(PlayerState) || !PlayerState->TrySpendGold(HealthUpgradeCost)) return false;
+
+	const float NewMaxHealth = HealthSet->GetMaxHealth() + HealthPerUpgrade;
+	const float NewHealth = FMath::Min(HealthSet->GetHealth() + HealthPerUpgrade, NewMaxHealth);
+
+	HealthLevel++;
+	HealthSet->SetMaxHealth(NewMaxHealth);
+	HealthSet->SetHealth(NewHealth);
+	return true;
+}
+
+bool ATowerBase::IsTowerDamaged()
+{
+	return HealthSet->GetHealth() != HealthSet->GetMaxHealth();
+}
+
+void ATowerBase::ClearTower()
+{
+	if (IsActorBeingDestroyed()) return;
+
+	bIsTowerDestroyed = true;
+	UnbindTargetASC();
+	CurrentTarget.Reset();
+	EnemiesInRange.Reset();
+	StructureDestructionComponent->RemoveDestruction();
+
+	Destroy();
+}
+
+int32 ATowerBase::GetRebuildCost() const
+{
+	return BaseRebuildCost + DamageLevel * RebuilCostPerDamageLevel + HealthLevel * RebuilCostPerHealthLevel;
+}
+
+int32 ATowerBase::GetRepairCost() const
+{
+	if (bIsTowerDestroyed) return 0;
+
+	const float MissingHealth = FMath::Max(0.f, HealthSet->GetMaxHealth() - HealthSet->GetHealth());
+
+	return FMath::CeilToInt32(MissingHealth * RepairGoldPerHP);
 }
 
 TWeakObjectPtr<AActor> ATowerBase::GetRandomTargetFromTargetsInRange()
@@ -179,8 +307,8 @@ TWeakObjectPtr<AActor> ATowerBase::GetRandomTargetFromTargetsInRange()
 	if (EnemiesInRange.Num() == 1) return EnemiesInRange[0].IsValid() ? EnemiesInRange[0] : nullptr;
 
 	TWeakObjectPtr<AActor> NewTarget = EnemiesInRange[FMath::RandRange(0, EnemiesInRange.Num() - 1)];
+	
 	return NewTarget.IsValid() ? NewTarget : nullptr;
-
 }
 
 void ATowerBase::OnTargetDeathEventReceived(const FGameplayTag Tag, int32 NewCount)
@@ -216,7 +344,6 @@ void ATowerBase::SelectNewTarget()
 	LaserNiagaraComponent->SetNiagaraVariableVec3(FString("User.LaserEnd"), FVector(CurrentTarget->GetActorLocation()));
 	LaserHitNiagaraComponent->SetWorldLocation(CurrentTarget->GetActorLocation());
 }
-
 
 void ATowerBase::UnbindTargetASC()
 {

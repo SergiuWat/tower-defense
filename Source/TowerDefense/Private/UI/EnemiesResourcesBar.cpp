@@ -98,7 +98,6 @@ void UEnemiesResourcesBar::RefreshMana()
 
 void UEnemiesResourcesBar::UpdateHealth(float Health, float MaxHealth)
 {
-	UE_LOG(LogTemp, Warning, TEXT("Enemy UI: Widget=%s HealthBar=%s Health=%.2f MaxHealth=%.2f"), *GetNameSafe(this), *GetNameSafe(HealthBar), Health, MaxHealth);
 	if (!IsValid(HealthBar) || MaxHealth <= 0) return;
 	float HealthPercent = FMath::Clamp(Health / MaxHealth, 0, 1);
 	HealthBar->SetPercent(HealthPercent);

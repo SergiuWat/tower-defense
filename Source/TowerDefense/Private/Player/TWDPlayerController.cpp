@@ -43,6 +43,8 @@ void ATWDPlayerController::SetupInputComponent()
 	EnhancedInputComponent->BindAction(LightAttackAction, ETriggerEvent::Triggered, this, &ThisClass::LightAttack);
 	EnhancedInputComponent->BindAction(BlockAction, ETriggerEvent::Started, this, &ThisClass::BlockPressed);
 	EnhancedInputComponent->BindAction(BlockAction, ETriggerEvent::Completed, this, &ThisClass::BlockReleased);
+	EnhancedInputComponent->BindAction(InteractionAction, ETriggerEvent::Started, this, &ThisClass::OpenInteractionWindow);
+	EnhancedInputComponent->BindAction(CloseCurrentWidgetAction, ETriggerEvent::Started, this, &ThisClass::CloseCurrentWidgetWindow);
 
 }
 
@@ -111,6 +113,27 @@ void ATWDPlayerController::BlockReleased()
 	FGameplayTagContainer BlockTags;
 	BlockTags.AddTag(TWDGameplayTags::Abilities::Block::TWDGameplayTags_Abilities_Block);
 	CancelAbilities(BlockTags);
+}
+
+void ATWDPlayerController::OpenInteractionWindow()
+{	
+	// open the UI from the HUD (will create a function there for that)
+	ATWDHud* HUD = Cast<ATWDHud>(GetHUD());
+
+	if (IsValid(HUD))
+	{
+		HUD->OpenInteractionWindow(!bIsInteractionWindowOpened);
+	}
+}
+
+void ATWDPlayerController::CloseCurrentWidgetWindow()
+{
+	ATWDHud* HUD = Cast<ATWDHud>(GetHUD());
+
+	if (IsValid(HUD))
+	{
+		HUD->OpenInteractionWindow(false);
+	}
 }
 
 

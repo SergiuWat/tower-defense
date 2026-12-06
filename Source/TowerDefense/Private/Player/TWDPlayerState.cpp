@@ -20,3 +20,28 @@ UAbilitySystemComponent* ATWDPlayerState::GetAbilitySystemComponent() const
 {
 	return AbilitySystemComponent;
 }
+
+void ATWDPlayerState::AddGold(int32 Amount)
+{
+	if (Amount <= 0) return;
+
+	Gold += Amount;
+	OnGoldChanged.Broadcast(Gold);
+}
+
+bool ATWDPlayerState::TrySpendGold(int32 Cost)
+{
+	if (Cost <= 0 || Gold < Cost) return false;
+	
+	Gold -= Cost;
+	OnGoldChanged.Broadcast(Gold);
+	return true;
+}
+
+void ATWDPlayerState::RestorePlayerFullHp()
+{
+	if (IsValid(HealthSet))
+	{
+		HealthSet->SetHealth(HealthSet->GetMaxHealth());
+	}
+}

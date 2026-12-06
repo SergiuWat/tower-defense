@@ -9,6 +9,11 @@
 #include "AbilitySystem/AttributeSets/TWDHealthSet.h"
 #include "AbilitySystem/AttributeSets/TWDManaSet.h"
 #include "AbilitySystem/AttributeSets/TWDLevelSet.h"
+#include "Player/TWDPlayerState.h"
+#include "UI/TWDHud.h"
+#include "Towers/TowerBase.h"
+#include "Towers/StoneOfLife.h"
+#include "Player/TWDPlayerController.h"
 
 void ATWDHud::BeginPlay()
 {
@@ -22,7 +27,7 @@ void ATWDHud::BeginPlay()
 		{
 			TryInitializeOverlay();
 			CharacterOverlay->AddToViewport();
-		}
+		}	
 	}
 }
 
@@ -40,7 +45,9 @@ void ATWDHud::TryInitializeOverlay()
 
 	ASC = IsValid(ASC) ? ASC.Get() : Cast<UTWDAbilitySystemComponent>(PlayerCharacter->GetAbilitySystemComponent());
 
-	if (!IsValid(ASC)) return;
+	ATWDPlayerState* PlayerState = Cast<ATWDPlayerState>(PlayerCharacter->GetPlayerState());
+
+	if (!IsValid(ASC) || !IsValid(PlayerState)) return;
 	if (!ASC->GetSet<UTWDHealthSet>()) return;
 
 	bool bAreHandlesValid = HealthChangedHandle.IsValid() &&
@@ -49,7 +56,8 @@ void ATWDHud::TryInitializeOverlay()
 							MaxManaChangedHandle.IsValid() &&
 							XpChangedHandle.IsValid() &&
 							MaxXpChangedHandle.IsValid() &&
-							LevelChangedHandle.IsValid();
+							LevelChangedHandle.IsValid() &&
+							GoldChangedHandle.IsValid();
 
 	if (bAreHandlesValid)
 	{
@@ -67,7 +75,63 @@ void ATWDHud::TryInitializeOverlay()
 	MaxXpChangedHandle = ASC->GetGameplayAttributeValueChangeDelegate(UTWDLevelSet::GetMaxXpAttribute()).AddUObject(this, &ATWDHud::HandleXpChange);
 	LevelChangedHandle = ASC->GetGameplayAttributeValueChangeDelegate(UTWDLevelSet::GetCurrentLevelAttribute()).AddUObject(this, &ATWDHud::HandleLevelChange);
 
+	GoldChangedHandle = PlayerState->OnGoldChanged.AddUObject(this, &ATWDHud::HandleGoldChange);
+	
 	RefreshHUD();
+}
+
+void ATWDHud::OpenInteractionWindow(bool bShowInteractionWindow)
+{
+	ATWDPlayerController* PlayerController = Cast<ATWDPlayerController>(GetOwningPlayerController());
+
+	if (!IsValid(PlayerController) || !IsValid(CharacterOverlay)) return;
+
+	if (!bShowInteractionWindow)
+	{
+		CharacterOverlay->HideTowerPanel();
+		CharacterOverlay->HideStructureManager();
+		PlayerController->SetInputMode(FInputModeGameOnly());
+		PlayerController->SetShowMouseCursor(false);
+		PlayerController->SetIgnoreLookInput(false);
+		PlayerController->bIsInteractionWindowOpened = false;
+
+		return;
+	}
+
+	if (!IsValid(StructureType)) return;
+
+	if (ATowerBase* Tower = Cast<ATowerBase>(StructureType))
+	{
+	
+		CharacterOverlay->ShowTowerPanel(Tower);
+	}
+	else if (Cast<AStoneOfLife>(StructureType))
+	{
+		CharacterOverlay->ShowStructureManager();
+	}
+	else 
+	{
+		return;
+	}
+
+	PlayerController->SetInputMode(FInputModeGameAndUI());
+	PlayerController->SetShowMouseCursor(true);
+	PlayerController->SetIgnoreLookInput(true);
+	PlayerController->bIsInteractionWindowOpened = true;
+
+}
+
+void ATWDHud::ShowInteractionText(bool bShowInteractionText)
+{
+
+	CharacterOverlay->ShowInteractionText(bShowInteractionText);
+
+	//if (!bShowInteractionText)
+	//{
+	//	CharacterOverlay->HideTowerPanel();
+	//	return;
+	//}
+
 }
 
 void ATWDHud::HandleHealthChange(const FOnAttributeChangeData& Data)
@@ -90,12 +154,21 @@ void ATWDHud::HandleLevelChange(const FOnAttributeChangeData& Data)
 	RefreshLevel();
 }
 
+void ATWDHud::HandleGoldChange(int32 NewGold)
+{
+	if (IsValid(CharacterOverlay))
+	{
+		CharacterOverlay->UpdateGoldText(NewGold);
+	}
+}
+
 void ATWDHud::RefreshHUD()
 {
 	RefreshHealth();
 	RefreshMana();
 	RefreshXp();
 	RefreshLevel();
+	RefreshGold();
 }
 
 void ATWDHud::RefreshHealth()
@@ -139,3 +212,18 @@ void ATWDHud::RefreshLevel()
 
 	CharacterOverlay->UpdateLevelText(LevelSet->GetCurrentLevel());
 }
+
+void ATWDHud::RefreshGold()
+{
+
+	APlayerController* PC = GetOwningPlayerController();
+
+	if (!IsValid(PC)) return;
+
+	ATWDPlayerState* PlayerState = Cast<ATWDPlayerState>(PC->PlayerState);
+
+	if (!IsValid(PlayerState)) return;
+
+	CharacterOverlay->UpdateGoldText(PlayerState->GetGold());
+}
+

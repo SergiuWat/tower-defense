@@ -28,5 +28,6 @@ public:
 	float DeathDuration = 5.f;
 
 	void TryGrantingXP();
+	void TryGrantingGold();
 
 };
