@@ -36,6 +36,9 @@ public:
 	void OpenInteractionWindow(bool bShowInteractionWindow);
 	void ShowInteractionText(bool bShowInteractionText);
 
+	void TogglePlayerStats();
+	bool IsPlayerStatsOpen();
+
 	void HandleHealthChange(const FOnAttributeChangeData& Data);
 	void HandleManaChange(const FOnAttributeChangeData& Data);
 	void HandleXpChange(const FOnAttributeChangeData& Data);

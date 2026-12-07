@@ -27,6 +27,14 @@ namespace TWDGameplayTags
 		{
 			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Abilties_Player_Equip_Hammer, "TWDGameplayTags.Abilities.Player.Equip.Hammer");
 			UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Abilities_Player_Equip_Shield, "TWDGameplayTags.Abilities.Player.Equip.Shield");
+
+			namespace Spells
+			{
+				UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Abilities_Player_Spells_IceSpikes, "TWDGameplayTags.Abilities.Player.Spells.IceSpikes");
+				UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Abilities_Player_Spells_DarkExplosion, "TWDGameplayTags.Abilities.Player.Spells.DarkExplosion");
+				UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Abilities_Player_Spells_EarthProjectile, "TWDGameplayTags.Abilities.Player.Spells.EarthProjectile");
+				UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Abilities_Player_Spells_EarthLine, "TWDGameplayTags.Abilities.Player.Spells.EarthLine");
+			}
 		}
 
 		namespace Enemies

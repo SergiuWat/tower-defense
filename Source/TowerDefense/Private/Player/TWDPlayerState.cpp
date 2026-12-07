@@ -6,6 +6,7 @@
 #include "AbilitySystem/AttributeSets/TWDHealthSet.h"
 #include "AbilitySystem/AttributeSets/TWDManaSet.h"
 #include "AbilitySystem/AttributeSets/TWDLevelSet.h"
+#include "AbilitySystem/AttributeSets/TWDPlayerStatsSet.h"
 
 ATWDPlayerState::ATWDPlayerState()
 {
@@ -14,6 +15,7 @@ ATWDPlayerState::ATWDPlayerState()
 	HealthSet = CreateDefaultSubobject<UTWDHealthSet>("HealthSet");
 	ManaSet = CreateDefaultSubobject<UTWDManaSet>("ManaSet");
 	LevelSet = CreateDefaultSubobject<UTWDLevelSet>("LevelSet");
+	PlayerStatsSet = CreateDefaultSubobject<UTWDPlayerStatsSet>("PlayerStatsSet");
 }
 
 UAbilitySystemComponent* ATWDPlayerState::GetAbilitySystemComponent() const
@@ -44,4 +46,55 @@ void ATWDPlayerState::RestorePlayerFullHp()
 	{
 		HealthSet->SetHealth(HealthSet->GetMaxHealth());
 	}
+}
+
+void ATWDPlayerState::GrantLevelReward(int32 OldLevel, int32 NewLevel)
+{
+	if (!IsValid(PlayerStatsSet) || NewLevel <= OldLevel) return;
+
+	const int32 StatsPointGained = NewLevel - OldLevel;
+	const int32 SkillPointsGained = (NewLevel / 5) - (OldLevel / 5);
+
+	PlayerStatsSet->SetStatsPointsToSpend(PlayerStatsSet->GetStatsPointsToSpend() + StatsPointGained);
+	
+	if (SkillPointsGained > 0)
+	{
+		PlayerStatsSet->SetSkillPointsToSpend(PlayerStatsSet->GetSkillPointsToSpend() + SkillPointsGained);
+	}
+}
+
+void ATWDPlayerState::AddStrengthPoints(int32 PointsToAdd)
+{
+	if (!IsValid(PlayerStatsSet)) return;
+	if (!(PlayerStatsSet->GetStatsPointsToSpend() >= PointsToAdd)) return;
+
+
+	PlayerStatsSet->SetStrength(PlayerStatsSet->GetStrength() + PointsToAdd);
+	PlayerStatsSet->SetStatsPointsToSpend(PlayerStatsSet->GetStatsPointsToSpend() - PointsToAdd);
+}
+
+void ATWDPlayerState::AddVitalityPoints(int32 PointsToAdd)
+{
+	if (!IsValid(PlayerStatsSet)) return;
+	if (!(PlayerStatsSet->GetStatsPointsToSpend() >= PointsToAdd)) return;
+
+
+	PlayerStatsSet->SetVitality(PlayerStatsSet->GetVitality() + PointsToAdd);
+	PlayerStatsSet->SetStatsPointsToSpend(PlayerStatsSet->GetStatsPointsToSpend() - PointsToAdd);
+}
+
+void ATWDPlayerState::AddIntelligencePoints(int32 PointsToAdd)
+{
+	if (!IsValid(PlayerStatsSet)) return;
+	if (!(PlayerStatsSet->GetStatsPointsToSpend() >= PointsToAdd)) return;
+
+	PlayerStatsSet->SetIntelligence(PlayerStatsSet->GetIntelligence() + PointsToAdd);
+	PlayerStatsSet->SetStatsPointsToSpend(PlayerStatsSet->GetStatsPointsToSpend() - PointsToAdd);
+}
+
+bool ATWDPlayerState::AreTherePointsAvailableToSpend()
+{
+	if (!IsValid(PlayerStatsSet)) return false;
+
+	return PlayerStatsSet->GetStatsPointsToSpend() > 0;
 }

@@ -62,6 +62,21 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> CloseCurrentWidgetAction;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> OpenPlayerStatsWidgetAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> ActivateFirstAbilityAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> ActivateSecondAbilityAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> ActivateThirdAbilityAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> ActivateFourthAbilityAction;
+
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void Jump();
@@ -70,7 +85,14 @@ private:
 	void BlockPressed();
 	void BlockReleased();
 	void OpenInteractionWindow();
+	void OpenPlayerStatsWidget();
 	void CloseCurrentWidgetWindow();
+
+	void FirstAbilityPressed();
+	void SecondAbilityPressed();
+
+	void ThirdAbilityPressed();
+	void FourthAbilityPressed();
 
 	void ActivateAbility(const FGameplayTag& AbilityTag);
 	void CancelAbilities(const FGameplayTagContainer& CancelAbilitiesTagContainer);

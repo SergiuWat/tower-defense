@@ -45,6 +45,12 @@ void ATWDPlayerController::SetupInputComponent()
 	EnhancedInputComponent->BindAction(BlockAction, ETriggerEvent::Completed, this, &ThisClass::BlockReleased);
 	EnhancedInputComponent->BindAction(InteractionAction, ETriggerEvent::Started, this, &ThisClass::OpenInteractionWindow);
 	EnhancedInputComponent->BindAction(CloseCurrentWidgetAction, ETriggerEvent::Started, this, &ThisClass::CloseCurrentWidgetWindow);
+	EnhancedInputComponent->BindAction(OpenPlayerStatsWidgetAction, ETriggerEvent::Started, this, &ThisClass::OpenPlayerStatsWidget);
+
+	EnhancedInputComponent->BindAction(ActivateFirstAbilityAction, ETriggerEvent::Started, this, &ThisClass::FirstAbilityPressed);
+	EnhancedInputComponent->BindAction(ActivateSecondAbilityAction, ETriggerEvent::Started, this, &ThisClass::SecondAbilityPressed);
+	EnhancedInputComponent->BindAction(ActivateThirdAbilityAction, ETriggerEvent::Started, this, &ThisClass::ThirdAbilityPressed);
+	EnhancedInputComponent->BindAction(ActivateFourthAbilityAction, ETriggerEvent::Started, this, &ThisClass::FourthAbilityPressed);
 
 }
 
@@ -126,15 +132,49 @@ void ATWDPlayerController::OpenInteractionWindow()
 	}
 }
 
-void ATWDPlayerController::CloseCurrentWidgetWindow()
+void ATWDPlayerController::OpenPlayerStatsWidget()
 {
 	ATWDHud* HUD = Cast<ATWDHud>(GetHUD());
 
 	if (IsValid(HUD))
 	{
+		HUD->TogglePlayerStats();
+	}
+}
+
+void ATWDPlayerController::CloseCurrentWidgetWindow()
+{
+	ATWDHud* HUD = Cast<ATWDHud>(GetHUD());
+
+	if (!IsValid(HUD)) return;
+
+	if (HUD->IsPlayerStatsOpen())
+	{
+		HUD->TogglePlayerStats();
+	}
+	else if (bIsInteractionWindowOpened)
+	{
 		HUD->OpenInteractionWindow(false);
 	}
 }
+
+void ATWDPlayerController::FirstAbilityPressed()
+{
+	ActivateAbility(TWDGameplayTags::Abilities::Player::Spells::TWDGameplayTags_Abilities_Player_Spells_IceSpikes);
+}
+
+void ATWDPlayerController::SecondAbilityPressed()
+{
+	ActivateAbility(TWDGameplayTags::Abilities::Player::Spells::TWDGameplayTags_Abilities_Player_Spells_DarkExplosion);
+}
+
+void ATWDPlayerController::ThirdAbilityPressed()
+{
+	ActivateAbility(TWDGameplayTags::Abilities::Player::Spells::TWDGameplayTags_Abilities_Player_Spells_EarthProjectile);
+}
+
+void ATWDPlayerController::FourthAbilityPressed()
+{}
 
 
 void ATWDPlayerController::ActivateAbility(const FGameplayTag& AbilityTag)

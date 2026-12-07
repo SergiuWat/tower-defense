@@ -3,6 +3,7 @@
 
 #include "AbilitySystem/AttributeSets/TWDLevelSet.h"
 #include "GameplayEffectExtension.h"
+#include "Player/TWDPlayerState.h"
 
 void UTWDLevelSet::PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data)
 {
@@ -11,14 +12,26 @@ void UTWDLevelSet::PostGameplayEffectExecute(const FGameplayEffectModCallbackDat
 	if (Data.EvaluatedData.Attribute == GetIncomingXpAttribute())
 	{
 		const float XpIncoming = GetIncomingXp();
-		SetIncomingXp(0.f);
-		SetXp(GetXp() + XpIncoming);
 
-		if (GetXp() >= GetMaxXp())
+		SetIncomingXp(0.f);
+		
+		const float XpPerLevel = GetMaxXp();
+		const float TotalXp = GetXp() + XpIncoming;
+		const int32 LevelsGained = FMath::FloorToInt(TotalXp / XpPerLevel);
+
+		SetXp(TotalXp - LevelsGained * XpPerLevel);
+
+		if (LevelsGained > 0)
 		{
-			SetCurrentLevel(GetCurrentLevel() + 1);
-			const float XpLeft = GetXp() - GetMaxXp();
-			SetXp(XpLeft);
+			const int32 OldLevel = FMath::RoundToInt(GetCurrentLevel());
+			const int32 NewLevel = OldLevel + LevelsGained;
+
+			SetCurrentLevel(NewLevel);
+
+			if (ATWDPlayerState* PlayerState = Cast<ATWDPlayerState>(GetOwningActor()))
+			{
+				PlayerState->GrantLevelReward(OldLevel, NewLevel);
+			}
 		}
 
 	}

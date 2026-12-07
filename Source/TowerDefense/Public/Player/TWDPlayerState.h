@@ -13,6 +13,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnGoldChanged, int32);
 class UTWDHealthSet;
 class UTWDManaSet;
 class UTWDLevelSet;
+class UTWDPlayerStatsSet;
 class UTWDAbilitySystemComponent;
 /**
  * 
@@ -35,6 +36,14 @@ public:
 	void AddGold(int32 Amount);
 	bool TrySpendGold(int32 Cost);
 	void RestorePlayerFullHp();
+	void GrantLevelReward(int32 OldLevel, int32 NewLevel);
+
+	void AddStrengthPoints(int32 PointsToAdd);
+	void AddVitalityPoints(int32 PointsToAdd);
+	void AddIntelligencePoints(int32 PointsToAdd);
+
+	bool AreTherePointsAvailableToSpend();
+
 
 private:
 
@@ -46,6 +55,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UTWDManaSet> ManaSet;
+
+	UPROPERTY()
+	TObjectPtr<UTWDPlayerStatsSet> PlayerStatsSet;
 
 	UPROPERTY()
 	TObjectPtr<UTWDLevelSet> LevelSet;

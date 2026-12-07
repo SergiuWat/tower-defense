@@ -7,6 +7,10 @@
 #include "AbilitySystemInterface.h"
 #include "AbilitySystemComponent.h"
 #include "TWDGameplayTags.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "AbilitySystemGlobals.h"
+#include "Utils/TWDFunctionLibrary.h"
 
 AProjectileBase::AProjectileBase()
 {
@@ -24,6 +28,11 @@ AProjectileBase::AProjectileBase()
 
 	ProjectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>("Projectile Movement Component");
 	ProjectileMovement->SetAutoActivate(false);
+
+	FlightVFXComponent = CreateDefaultSubobject<UNiagaraComponent>(TEXT("FlightVFXComponent"));
+	FlightVFXComponent->SetupAttachment(ProjectileCollision);
+	FlightVFXComponent->SetAutoActivate(false);
+
 }
 
 
@@ -36,35 +45,46 @@ void AProjectileBase::BeginPlay()
 
 void AProjectileBase::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
-	if (IAbilitySystemInterface* ASCInterface = Cast<IAbilitySystemInterface>(OtherActor))
+
+	APawn* Shooter = GetInstigator();
+	if (!IsValid(Shooter) || !IsValid(OtherActor) || OtherActor == Shooter) return;
+
+	//UE_LOG(LogTemp, Warning, TEXT("InOnOverlapBegin after cast to the interface"));
+
+	UAbilitySystemComponent* TargetASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(OtherActor);
+	UAbilitySystemComponent* SourceASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Shooter);
+
+	if (!IsValid(TargetASC) || !IsValid(SourceASC) || !IsValid(DamageEffectClass))
 	{
-		UE_LOG(LogTemp,Warning, TEXT("InOnOverlapBegin after cast to the interface"))
-		UAbilitySystemComponent* ASC = Cast<UAbilitySystemComponent>(ASCInterface->GetAbilitySystemComponent());
-
-		if (!IsValid(ASC))
-		{
-			Destroy();
-			return;
-		}
-
-		FGameplayEffectContextHandle ContextHandle;
-
-		ContextHandle = ASC->MakeEffectContext();
-		ContextHandle.AddSourceObject(this);
-
-		FGameplayEffectSpecHandle SpecHandle = ASC->MakeOutgoingSpec(DamageEffectClass, 1, ContextHandle);
-
-		if (!SpecHandle.IsValid()) return;
-
-		UE_LOG(LogTemp, Warning, TEXT("After SpecHandle"))
-
-		const FGameplayTag& DamageTag = TWDGameplayTags::Weapon::Data::TWDGameplayTags_Weapon_Data_Damage;
-
-		SpecHandle.Data->SetSetByCallerMagnitude(DamageTag, Damage);
-		ASC->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
-
 		Destroy();
+		return;
 	}
+
+	FGameplayEffectContextHandle ContextHandle;
+
+	ContextHandle = SourceASC->MakeEffectContext();
+	ContextHandle.AddSourceObject(this);
+
+	FGameplayEffectSpecHandle SpecHandle = SourceASC->MakeOutgoingSpec(DamageEffectClass, 1, ContextHandle);
+
+	if (!SpecHandle.IsValid()) return;
+
+	//UE_LOG(LogTemp, Warning, TEXT("After SpecHandle"))	
+
+	const FGameplayTag& DamageTag = TWDGameplayTags::Weapon::Data::TWDGameplayTags_Weapon_Data_Damage;
+	SpecHandle.Data->SetSetByCallerMagnitude(DamageTag, Damage);
+
+	SourceASC->ApplyGameplayEffectSpecToTarget(*SpecHandle.Data.Get(), TargetASC);
+
+
+	const FVector ImpactLocation = bFromSweep ? FVector(SweepResult.ImpactPoint) : GetActorLocation();
+
+	if (IsValid(ImpactVFX))
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, ImpactVFX, ImpactLocation);
+	}
+
+	Destroy();
 
 }
 
@@ -77,6 +97,12 @@ void AProjectileBase::LaunchToward(const FVector& AimLocation)
 	FixedRotation.Yaw = -180.f;
 	SetActorRotation(FixedRotation);
 	ProjectileCollision->IgnoreActorWhenMoving(GetInstigator(), true);
+
+	if (FlightVFXComponent->GetAsset())
+	{
+		FlightVFXComponent->Activate(true);
+	}
+
 	ProjectileCollision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	ProjectileCollision->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECollisionResponse::ECR_Overlap);
 	ProjectileCollision->SetCollisionResponseToChannel(ECollisionChannel::ECC_GameTraceChannel1, ECollisionResponse::ECR_Overlap);

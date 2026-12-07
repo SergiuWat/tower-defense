@@ -14,6 +14,7 @@
 #include "Towers/TowerBase.h"
 #include "Towers/StoneOfLife.h"
 #include "Player/TWDPlayerController.h"
+#include "UI/PlayerStats.h"
 
 void ATWDHud::BeginPlay()
 {
@@ -86,6 +87,8 @@ void ATWDHud::OpenInteractionWindow(bool bShowInteractionWindow)
 
 	if (!IsValid(PlayerController) || !IsValid(CharacterOverlay)) return;
 
+	if (IsPlayerStatsOpen()) return;
+
 	if (!bShowInteractionWindow)
 	{
 		CharacterOverlay->HideTowerPanel();
@@ -132,6 +135,39 @@ void ATWDHud::ShowInteractionText(bool bShowInteractionText)
 	//	return;
 	//}
 
+}
+
+void ATWDHud::TogglePlayerStats()
+{
+	ATWDPlayerController* PlayerController = Cast<ATWDPlayerController>(GetOwningPlayerController());
+
+	if (!IsValid(PlayerController) || !IsValid(CharacterOverlay)) return;
+
+	UPlayerStats* Stats = CharacterOverlay->PlayerStats;
+
+	if (!IsValid(Stats)) return;
+
+	if (IsPlayerStatsOpen())
+	{
+		Stats->SetVisibility(ESlateVisibility::Collapsed);
+		PlayerController->SetInputMode(FInputModeGameOnly());
+		PlayerController->SetShowMouseCursor(false);
+		PlayerController->SetIgnoreLookInput(false);
+		return;
+	}
+
+	if (PlayerController->bIsInteractionWindowOpened) return;
+
+	Stats->UpdateStats();
+	Stats->SetVisibility(ESlateVisibility::Visible);
+	PlayerController->SetInputMode(FInputModeGameAndUI());
+	PlayerController->SetShowMouseCursor(true);
+	PlayerController->SetIgnoreLookInput(true);
+}
+
+bool ATWDHud::IsPlayerStatsOpen()
+{
+	return IsValid(CharacterOverlay) && IsValid(CharacterOverlay->PlayerStats) && CharacterOverlay->PlayerStats->GetVisibility() == ESlateVisibility::Visible;
 }
 
 void ATWDHud::HandleHealthChange(const FOnAttributeChangeData& Data)

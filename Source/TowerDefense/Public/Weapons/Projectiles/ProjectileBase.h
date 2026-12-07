@@ -9,6 +9,9 @@
 class UBoxComponent;
 class UProjectileMovementComponent;
 class UGameplayEffect;
+class UNiagaraSystem;
+class UNiagaraComponent;
+
 UCLASS()
 class TOWERDEFENSE_API AProjectileBase : public AActor
 {
@@ -34,6 +37,11 @@ protected:
 
 	virtual void BeginPlay() override;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Projectile|VFX")
+	TObjectPtr<UNiagaraComponent> FlightVFXComponent;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Projectile|VFX")
+	TObjectPtr<UNiagaraSystem> ImpactVFX;
 private:
 
 	UPROPERTY(VisibleAnywhere)

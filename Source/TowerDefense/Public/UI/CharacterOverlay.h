@@ -11,6 +11,7 @@ class UTextBlock;
 class UTowerPanel;
 class ATowerBase;
 class UStructureManager;
+class UPlayerStats;
 /**
  * 
  */
@@ -44,6 +45,9 @@ public:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UStructureManager> StructureManager;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UPlayerStats> PlayerStats;
 
 	void UpdateHealth(float Health, float MaxHealth);
 	void UpdateMana(float Mana, float MaxMana);

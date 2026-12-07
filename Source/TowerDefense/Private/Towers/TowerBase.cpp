@@ -219,13 +219,14 @@ bool ATowerBase::TryRebuild(ATWDPlayerState* PlayerState)
 	if (!bIsTowerDestroyed ) return false;
 	if (!IsValid(PlayerState) || !PlayerState->TrySpendGold(GetRebuildCost())) return false;
 
+	GlobeNiagaraComponent->Activate();
 	StructureDestructionComponent->RemoveDestruction();
 	HealthSet->SetHealth(HealthSet->GetMaxHealth());
 
 	MeshComponent->SetVisibility(true);
 	MeshComponent->SetCollisionEnabled(InitialMeshCollision);
 	WidgetComponent->SetVisibility(true);
-	GlobeNiagaraComponent->Activate();
+
 
 	bIsTowerDestroyed = false;
 	SphereCollision->SetCollisionEnabled(InitialRangeCollision);
