@@ -9,6 +9,12 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "GameplayTagContainer.h"
 #include "UI/TWDHud.h"
+#include "Player/TWDPlayerState.h"
+#include "Character/TWDPlayerCharacter.h"
+#include "GameMods/TWDGameModeBase.h"
+#include "GameFramework/SpectatorPawn.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Camera/PlayerCameraManager.h"
 
 #include "TWDGameplayTags.h"
 
@@ -20,6 +26,106 @@ ATWDPlayerController::ATWDPlayerController()
 FGenericTeamId ATWDPlayerController::GetGenericTeamId() const
 {
 	return PlayerCharacterTeamID;
+}
+
+void ATWDPlayerController::BeginPlayerDeath()
+{
+	if (IsPlayerDead()) return;
+
+	DeadPlayerCharacter = Cast<ATWDPlayerCharacter>(GetPawn());
+
+	if (!IsValid(DeadPlayerCharacter)) return;
+
+	bDeathMontageFinished = false;
+	bRespawnPending = false;
+
+	DeadPlayerCharacter->GetCharacterMovement()->StopMovementImmediately();
+	DeadPlayerCharacter->GetCharacterMovement()->DisableMovement();
+	DeadPlayerCharacter->SetActorEnableCollision(false);
+}
+
+void ATWDPlayerController::EnterDeathSpectator()
+{
+	if (!IsPlayerDead() || bDeathMontageFinished) return;
+
+	bDeathMontageFinished = true;
+
+	const ATWDGameModeBase* GameMode = GetWorld()->GetAuthGameMode<ATWDGameModeBase>();
+
+	if (!IsValid(GameMode)) return;
+
+	if (GameMode->GetWaveState() == EWaveState::Preparation || bRespawnPending)
+	{
+		RespawnAfterWave();
+		return;
+	}
+
+	const FVector CameraLocation = PlayerCameraManager ? PlayerCameraManager->GetCameraLocation() : DeadPlayerCharacter->GetActorLocation();
+	const FRotator CameraRotation = GetControlRotation();
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	DeathSpectator = GetWorld()->SpawnActor<ASpectatorPawn>(ASpectatorPawn::StaticClass(), CameraLocation, CameraRotation, Params);
+
+	if (!IsValid(DeathSpectator)) return;
+
+	DeadPlayerCharacter->GetMesh()->SetHiddenInGame(true, true);
+	Possess(DeathSpectator);
+	SetControlRotation(CameraRotation);
+	SetViewTarget(DeathSpectator);
+}
+
+void ATWDPlayerController::RespawnAfterWave()
+{
+	if (!IsPlayerDead()) return;
+
+	ATWDGameModeBase* GameMode = GetWorld()->GetAuthGameMode<ATWDGameModeBase>();
+	ATWDPlayerState* TWDPlayerState = GetPlayerState<ATWDPlayerState>();
+
+	if (!IsValid(GameMode) || !IsValid(TWDPlayerState)) return;
+	if (GameMode->GetWaveState() == EWaveState::Defeat) return;
+
+	if (!bDeathMontageFinished)
+	{
+		bRespawnPending = true;
+		return;
+	}
+
+	ATWDPlayerCharacter* CharacterToRestore = DeadPlayerCharacter.Get();
+
+	// we spawn the player at the player start
+	if (AActor* Start = GameMode->FindPlayerStart(this))
+	{
+		CharacterToRestore->SetActorLocationAndRotation(Start->GetActorLocation(), Start->GetActorRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+		SetControlRotation(Start->GetActorRotation());
+	}
+
+	if (GetPawn() != CharacterToRestore)
+	{
+		Possess(CharacterToRestore);
+	}
+
+	TWDPlayerState->RestoreResourcesAfterDeath();
+	CharacterToRestore->GetMesh()->SetHiddenInGame(false, true);
+	CharacterToRestore->SetActorEnableCollision(true);
+	CharacterToRestore->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	SetViewTarget(CharacterToRestore);
+
+	if (IsValid(DeathSpectator))
+	{
+		DeathSpectator->Destroy();
+		DeathSpectator = nullptr;
+	}
+
+	DeadPlayerCharacter = nullptr;
+	bDeathMontageFinished = false;
+	bRespawnPending = false;
+}
+
+bool ATWDPlayerController::IsPlayerDead()
+{
+	return IsValid(DeadPlayerCharacter);
 }
 
 #pragma region Inputs
@@ -158,23 +264,40 @@ void ATWDPlayerController::CloseCurrentWidgetWindow()
 	}
 }
 
+void ATWDPlayerController::ActivateSpellSlot(int32 SlotIndex)
+{
+	ATWDPlayerState* TWDPlayerState = GetPlayerState<ATWDPlayerState>();
+	if (!IsValid(TWDPlayerState)) return;
+
+	UAbilitySystemComponent* ASC = TWDPlayerState->GetAbilitySystemComponent();
+	if (!IsValid(ASC)) return;
+
+	const FGameplayAbilitySpecHandle Handle = TWDPlayerState->GetSpellSlotHandle(SlotIndex);
+	if (Handle.IsValid())
+	{
+		ASC->TryActivateAbility(Handle);
+	}
+}
+
 void ATWDPlayerController::FirstAbilityPressed()
 {
-	ActivateAbility(TWDGameplayTags::Abilities::Player::Spells::TWDGameplayTags_Abilities_Player_Spells_IceSpikes);
+	ActivateSpellSlot(0);
 }
 
 void ATWDPlayerController::SecondAbilityPressed()
 {
-	ActivateAbility(TWDGameplayTags::Abilities::Player::Spells::TWDGameplayTags_Abilities_Player_Spells_DarkExplosion);
+	ActivateSpellSlot(1);
 }
 
 void ATWDPlayerController::ThirdAbilityPressed()
 {
-	ActivateAbility(TWDGameplayTags::Abilities::Player::Spells::TWDGameplayTags_Abilities_Player_Spells_EarthProjectile);
+	ActivateSpellSlot(2);
 }
 
 void ATWDPlayerController::FourthAbilityPressed()
-{}
+{
+	ActivateSpellSlot(3);
+}
 
 
 void ATWDPlayerController::ActivateAbility(const FGameplayTag& AbilityTag)

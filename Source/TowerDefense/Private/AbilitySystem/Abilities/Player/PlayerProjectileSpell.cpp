@@ -20,6 +20,12 @@ void UPlayerProjectileSpell::ActivateAbility(const FGameplayAbilitySpecHandle Ha
 		return;
 	}
 
+	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
+
 	const UTWDPlayerStatsSet* Stats = SourceASC->GetSet<UTWDPlayerStatsSet>();
 
 	const FRotator AimRotaion(0.f, PlayerCharacter->GetControlRotation().Yaw, 0.f);

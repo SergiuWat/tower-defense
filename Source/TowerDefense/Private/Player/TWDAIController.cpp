@@ -26,6 +26,7 @@
 #include "Character/TWDPlayerCharacter.h"
 #include "Components/PlayerChasingSlots.h"
 #include "Perception/AISense_Sight.h"
+#include "Player/TWDPlayerController.h"
 
 #include "TWDDebugHelper.h"
 
@@ -115,6 +116,7 @@ void ATWDAIController::OnPossess(APawn* InPawn)
 
 	if (UBlackboardComponent* BlackboardComponent = GetBlackboardComponent())
 	{
+		BlackboardComponent->SetValueAsObject(FName("StoneObjective"), StoneOfLife.Get());
 		Blackboard->SetValueAsObject(FName("TargetActor"), EvaluateNewTarget());
 	}
 }
@@ -330,6 +332,25 @@ bool ATWDAIController::UpdateRetreatForHeal()
 
 bool ATWDAIController::UpdatePlayerAggroInvestigation()
 {
+
+	// we check to see if the player is dead so they can release engagment 
+	ATWDPlayerCharacter* PlayerToCheck = VisiblePlayer.Get();
+
+	if (!PlayerToCheck && RegisteredPlayer.IsValid())
+	{
+		PlayerToCheck = Cast<ATWDPlayerCharacter>(RegisteredPlayer->GetOwner());
+	}
+
+	if (PlayerToCheck && !CanTargetPlayer(PlayerToCheck))
+	{
+		if (RegisteredPlayer.IsValid() || GetWorldTimerManager().IsTimerActive(AggroMemoryTimer))
+		{
+			ReleasePlayerEngagement();
+		}
+
+		return false;
+	}
+
 	if (ATWDPlayerCharacter* Player = VisiblePlayer.Get())
 	{
 		LastSeenPlayerLocation = Player->GetActorLocation();
@@ -369,6 +390,14 @@ void ATWDAIController::ReleasePlayerEngagement()
 	}
 
 	UE_LOG(LogTemp, Warning, TEXT("------------- ENEMY LOST ENGAGEMENT ------------------"))
+}
+
+bool ATWDAIController::CanTargetPlayer(const ATWDPlayerCharacter* Player)
+{
+	if (!IsValid(Player)) return false;
+
+	ATWDPlayerController* PlayerController = Cast<ATWDPlayerController>(Player->GetController());
+	return IsValid(PlayerController) && !PlayerController->IsPlayerDead();
 }
 
 AActor* ATWDAIController::SelectNewTarget()
@@ -458,6 +487,11 @@ TArray<AActor*> ATWDAIController::ThreatFilter(const TArray<AActor*> ListToFilte
 	for (AActor* Candidate : ListToFilter)
 	{
 		if (!IsValid(Candidate)) continue;
+
+		if (const ATWDPlayerCharacter* Player = Cast<ATWDPlayerCharacter>(Candidate))
+		{
+			if (!CanTargetPlayer(Player)) continue;
+		}
 
 		if (ITowerStateInterface* TowerState = Cast<ITowerStateInterface>(Candidate))
 		{

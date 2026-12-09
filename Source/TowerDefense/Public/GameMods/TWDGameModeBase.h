@@ -7,6 +7,16 @@
 #include "TWDGameModeBase.generated.h"
 
 
+DECLARE_MULTICAST_DELEGATE(FOnWaveCountdownChanged);
+
+UENUM(BlueprintType)
+enum class EWaveState : uint8
+{
+	Preparation,
+	WaveActive,
+	Defeat
+};
+
 class AStoneOfLife;
 class ASpawnBase;
 /**
@@ -23,11 +33,14 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Spawn Information")
 	TArray<AActor*> TargetPointsForSpawner;
 
+	FOnWaveCountdownChanged OnWaveCountdownChanged;
+
 	void ActivateSpawner();
 	void DeactivateSpawner();
+	void HandleEnemyRemoved(AActor* Enemy);
 
 	UPROPERTY(EditDefaultsOnly, Category = "Spawn Information")
-	float SecondsBetweenWaves = 60;
+	int32 SecondsBetweenWaves = 60;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Spawn Information")
 	float MaxWeight = 20;
@@ -39,10 +52,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Spawn Information")
 	TSubclassOf<ASpawnBase> SpawnerClass;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Spawn Information")
+	int32 WaveNumber = 1;
 private:
 
 	UFUNCTION()
 	void HandleStoneOfLifeDestruction();
+
 	void HandleSpawnWave();
 
 	UFUNCTION()
@@ -51,6 +67,11 @@ private:
 
 	UFUNCTION()
 	void UpdateUITimerFinished();
+
+	bool AreSpawnersActive();
+	void TryFinishWave();
+
+	EWaveState WaveState = EWaveState::Preparation;
 
 	UPROPERTY()
 	TObjectPtr<AStoneOfLife> CachedStoneOfLife;
@@ -61,15 +82,14 @@ private:
 	UPROPERTY()
 	TArray<TWeakObjectPtr<AActor>> EnemiesInTheWorld;
 
-	int32 WaveNumber = 1;
-
 	FTimerHandle UpdateUITimerHandle;
 
-	float NextWaveSecondsPassed;
+	int32 NextWaveSecondsPassed;
 
 
 public:
 
 	FORCEINLINE int32 GetWaveNumber() const { return WaveNumber; } 
-	
+	FORCEINLINE EWaveState GetWaveState() const { return WaveState; }
+	FORCEINLINE int32 GetSecondsUntilNextWave() const { return FMath::Max(0, NextWaveSecondsPassed); }
 };

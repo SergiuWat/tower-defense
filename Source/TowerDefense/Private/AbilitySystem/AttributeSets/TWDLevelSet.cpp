@@ -15,17 +15,31 @@ void UTWDLevelSet::PostGameplayEffectExecute(const FGameplayEffectModCallbackDat
 
 		SetIncomingXp(0.f);
 		
-		const float XpPerLevel = GetMaxXp();
-		const float TotalXp = GetXp() + XpIncoming;
-		const int32 LevelsGained = FMath::FloorToInt(TotalXp / XpPerLevel);
+		float RequiredXp = GetMaxXp();
 
-		SetXp(TotalXp - LevelsGained * XpPerLevel);
+		const float MaxXpIncreasePerLevel = 20.f;
+		float RemainingXp = GetXp() + XpIncoming;
 
-		if (LevelsGained > 0)
+		const int32 OldLevel = FMath::RoundToInt(GetCurrentLevel());
+		int32 NewLevel = OldLevel;
+
+
+		while (RemainingXp >= RequiredXp)
 		{
-			const int32 OldLevel = FMath::RoundToInt(GetCurrentLevel());
-			const int32 NewLevel = OldLevel + LevelsGained;
+			RemainingXp -= RequiredXp;
+			NewLevel++;
+			RequiredXp += MaxXpIncreasePerLevel;
+		}
 
+		if (NewLevel > OldLevel)
+		{
+			SetMaxXp(RequiredXp);
+		}
+
+		SetXp(RemainingXp);
+
+		if (NewLevel > OldLevel)
+		{
 			SetCurrentLevel(NewLevel);
 
 			if (ATWDPlayerState* PlayerState = Cast<ATWDPlayerState>(GetOwningActor()))
@@ -33,7 +47,6 @@ void UTWDLevelSet::PostGameplayEffectExecute(const FGameplayEffectModCallbackDat
 				PlayerState->GrantLevelReward(OldLevel, NewLevel);
 			}
 		}
-
 	}
 
 	if (Data.EvaluatedData.Attribute == GetXpAttribute())

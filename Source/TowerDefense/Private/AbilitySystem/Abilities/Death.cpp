@@ -14,6 +14,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "Player/TWDPlayerController.h"
 #include "Player/TWDPlayerState.h"
+#include "GameMods/TWDGameModeBase.h"
+#include "Components/CapsuleComponent.h"
 
 void UDeath::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
@@ -27,6 +29,15 @@ void UDeath::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGam
 	{
 		TryGrantingXP();
 		TryGrantingGold();
+	}
+
+	if (ATWDEnemyCharacter* Enemy = Cast<ATWDEnemyCharacter>(GetAvatarActorFromActorInfo()))
+	{
+		if (ATWDGameModeBase* GameMode = GetWorld()->GetAuthGameMode<ATWDGameModeBase>())
+		{
+			GameMode->HandleEnemyRemoved(Enemy);
+			Enemy->GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
 	}
 
 	checkf(IsValid(DeathMontage), TEXT("Please provide a valid HitReactMontage"));

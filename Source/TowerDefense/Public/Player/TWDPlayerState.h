@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerState.h"
 #include "AbilitySystemInterface.h"
+#include "GameplayAbilitySpec.h"
 #include "TWDPlayerState.generated.h"
 
 
@@ -13,8 +14,10 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnGoldChanged, int32);
 class UTWDHealthSet;
 class UTWDManaSet;
 class UTWDLevelSet;
+class UTWDStaminaSet;
 class UTWDPlayerStatsSet;
 class UTWDAbilitySystemComponent;
+class UGameplayAbility;
 /**
  * 
  */
@@ -36,6 +39,7 @@ public:
 	void AddGold(int32 Amount);
 	bool TrySpendGold(int32 Cost);
 	void RestorePlayerFullHp();
+	void RestoreResourcesAfterDeath();
 	void GrantLevelReward(int32 OldLevel, int32 NewLevel);
 
 	void AddStrengthPoints(int32 PointsToAdd);
@@ -44,6 +48,21 @@ public:
 
 	bool AreTherePointsAvailableToSpend();
 
+
+	bool CanUnlockSkill(TSubclassOf<UGameplayAbility> AbilityClass) const;
+	bool TryUnlockSkill(TSubclassOf<UGameplayAbility> AbilityClass);
+
+	int32 MaxSpellSlots = 4;
+	FGameplayAbilitySpecHandle GetSpellSlotHandle(int32 SlotIndex) const;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Gold")
+	float MaxHealthPerVitality = 20.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Gold")
+	float MaxManaPerIntelligence = 15.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Gold")
+	float MaxStaminaPerStrength = 10.f;
 
 private:
 
@@ -61,6 +80,12 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UTWDLevelSet> LevelSet;
+
+	UPROPERTY(Transient)
+	TArray<FGameplayAbilitySpecHandle> SpellSlots;
+
+	UPROPERTY()
+	TObjectPtr<UTWDStaminaSet> StaminaSet;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Gold")
 	int32 Gold = 0;

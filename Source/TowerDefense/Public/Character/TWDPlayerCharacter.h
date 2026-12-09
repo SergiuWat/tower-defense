@@ -47,9 +47,7 @@ private:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Database", meta = (AllowPrivateAccess = "true"))
 	TSoftObjectPtr<UStartUpDatabase> CharacterStartUpData;
 
-	
-
-public:
+	bool bStartupDataApplied = false;
 
 	
 };

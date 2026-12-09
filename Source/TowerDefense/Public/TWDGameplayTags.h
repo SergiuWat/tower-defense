@@ -49,6 +49,11 @@ namespace TWDGameplayTags
 	namespace Cooldowns
 	{
 		UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Cooldowns_Enemies_Heal);
+
+		UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Cooldowns_Player_DarkExplosion);
+		UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Cooldowns_Player_IceSpikes);
+		UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Cooldowns_Player_EarthLine);
+		UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_Cooldowns_Player_EarthProjectile);
 	}
 
 	namespace Event
@@ -103,6 +108,7 @@ namespace TWDGameplayTags
 	namespace State
 	{
 		UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_State_Death);
+		UE_DECLARE_GAMEPLAY_TAG_EXTERN(TWDGameplayTags_State_Blocking);
 	}
 
 	namespace Tower

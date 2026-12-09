@@ -6,6 +6,7 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "TWDGameplayTags.h"
+#include "AbilitySystem/AttributeSets/TWDStaminaSet.h"
 
 void UTWDHealthSet::PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data)
 {
@@ -14,9 +15,25 @@ void UTWDHealthSet::PostGameplayEffectExecute(const FGameplayEffectModCallbackDa
 
 	if (Data.EvaluatedData.Attribute == GetIncomingDamageAttribute())
 	{
+		// for all these calculations i should've implemented a Calculation Class
 		const float Damage = GetIncomingDamage();
 		SetIncomingDamage(0.f);
 		if (Damage <= 0.f || GetHealth() <= 0.f) return;
+
+		const FGameplayTag& BlockingTag = TWDGameplayTags::State::TWDGameplayTags_State_Blocking;
+
+		if (Data.Target.HasMatchingGameplayTag(BlockingTag))
+		{
+			const UTWDStaminaSet* StaminaSet = Data.Target.GetSet<UTWDStaminaSet>();
+
+			if (IsValid(StaminaSet) && StaminaSet->GetStamina() > 0.f)
+			{
+				const float StaminaLost = FMath::Min(Damage, StaminaSet->GetStamina());
+				Data.Target.ApplyModToAttribute(UTWDStaminaSet::GetStaminaAttribute(), EGameplayModOp::Additive, -StaminaLost);
+				return;
+			}
+		}
+
 		SetHealth(FMath::Clamp(GetHealth() - Damage, 0.f, GetMaxHealth()));
 
 		if (GetHealth() <= 0.f)

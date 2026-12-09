@@ -32,4 +32,13 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "AI")
 	int32 MaxPlayerAttackers = 10;
+
+	UPROPERTY(EditDefaultsOnly, Category = "AI")
+	int32 SkeliMeleeWeaponDamage = 15;
+
+	UPROPERTY(EditDefaultsOnly, Category = "AI")
+	int32 SkeliRangeProjectileDamage = 10;
+
+	UPROPERTY(EditDefaultsOnly, Category = "AI")
+	int32 LichHealProjectileDamage = 5;
 };

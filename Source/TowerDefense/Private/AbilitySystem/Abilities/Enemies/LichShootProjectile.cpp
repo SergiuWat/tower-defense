@@ -11,6 +11,7 @@
 #include "Character/TWDEnemyHealer.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Engine/World.h"
+#include "Player/TWDAIController.h"
 
 ULichShootProjectile::ULichShootProjectile()
 {
@@ -64,6 +65,11 @@ void ULichShootProjectile::OnLaunchEvent(FGameplayEventData Payload)
 	AProjectileBase* Projectile = Lich->GetWorld()->SpawnActor<AProjectileBase>(ProjectileClass, LaunchSocketLocation, FRotator(), SpawnParams);
 
 	if (!IsValid(Projectile)) return;
+
+	if (const ATWDAIController* AIController = Cast<ATWDAIController>(Lich->GetController()))
+	{
+		Projectile->Damage = AIController->ProfileTest.LichHealProjectileDamage;
+	}
 
 	Projectile->LaunchToward(AimLocation);
 }

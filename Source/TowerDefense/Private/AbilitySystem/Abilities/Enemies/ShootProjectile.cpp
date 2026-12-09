@@ -11,7 +11,7 @@
 #include "Weapons/Projectiles/ProjectileBase.h"
 #include "Weapons/RangeWeaponBase.h"
 #include "TWDGameplayTags.h"
-
+#include "Player/TWDAIController.h"
 
 UShootProjectile::UShootProjectile()
 {
@@ -115,6 +115,11 @@ void UShootProjectile::OnPlayAndWaitTaskEventBlendIn()
 	{
 		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
 		return;
+	}
+
+	if (const ATWDAIController* AIController = Cast<ATWDAIController>(LoadedArrow->GetInstigatorController()))
+	{
+		LoadedArrow->Damage = AIController->ProfileTest.SkeliRangeProjectileDamage;
 	}
 
 	FAttachmentTransformRules AttachmentRules(

@@ -29,27 +29,56 @@ void ASpawnBase::BeginPlay()
 	}
 }
 
-void ASpawnBase::SpawnEnemy()
+void ASpawnBase::BuildWaveEnemyList()
 {
-	// calculate base on the weight of every type of enemy, gonna need to thing how to unlock new types of enemies base on the round number every 5 waves another type of enemy should be unlocked
 
+	EnemiesToSpawnList.Reset();
 
-	if (CurrentSkeliMeleeWeightSpawned <= MaxSkeliMeleeWeight)
+	const int32 UnlockedTypes = FMath::Clamp(1 + CurrentWaveNumber / 5, 1, TypesOfEnemiesToSpawn.Num());
+	const float Costs[] = { SkeliMeleeWeight, SkeliRangeWeight, GhostHealWeight };
+	const float EachEnemyTypeShare[] = { MaxSkeliMeleeWeight, MaxSkeliRangeWeight, MaxGhostHealWeight };
+	float CurrentEnemyTypeWeightSpawned[] = { CurrentSkeliMeleeWeightSpawned , CurrentSkeliRangeWeightSpawned, CurrentGhostHealWeightSpawned };
+
+	for (int i = 0; i < UnlockedTypes; i++)
 	{
-		FTransform SpawnTransform;
-		SpawnTransform.SetLocation(GetActorLocation());
-		SpawnTransform.SetRotation(FQuat(GetActorRotation() + FRotator(0.f, -90.f,0.f)));
-		SpawnTransform.SetScale3D(FVector(1.f, 1.f, 1.f));
+		float CurrentWeight = CurrentEnemyTypeWeightSpawned[i];
 
-		checkf(IsValid(TypesOfEnemiesToSpawn[0]), TEXT("Enemy type is not valid"));
-		if (ATWDEnemyCharacter* EnemySpawned = GetWorld()->SpawnActor<ATWDEnemyCharacter>(TypesOfEnemiesToSpawn[0], SpawnTransform))
+		while (CurrentWeight <= EachEnemyTypeShare[i])
 		{
-			CurrentSkeliMeleeWeightSpawned += SkeliMeleeWeight;
-			OnEnemySpawnInTheWorld.Broadcast(EnemySpawned);
-			UE_LOG(LogTemp, Warning, TEXT("Current SkeliMelee Weight Spawned: %f"), CurrentSkeliMeleeWeightSpawned);
+			EnemiesToSpawnList.Add(TypesOfEnemiesToSpawn[i]);
+			CurrentWeight += Costs[i];
+			//UE_LOG(LogTemp, Warning, TEXT("Current SkeliMelee Weight Spawned: %f"), CurrentWeight);
 		}
 	}
 
+	const int32 NumSuffles = EnemiesToSpawnList.Num() - 1;
+
+	for (int32 i = 0; i < NumSuffles; i++)
+	{
+		int32 SwapIdx = FMath::RandRange(i, NumSuffles);
+		EnemiesToSpawnList.Swap(i, SwapIdx);
+	}
+}
+
+void ASpawnBase::SpawnEnemy()
+{
+	// calculate base on the weight of every type of enemy, gonna need to think how to unlock new types of enemies based on the round number every 5 waves another type of enemy should be unlockedif (ATWDEnemyCharacter* EnemySpawned = GetWorld()->SpawnActor<ATWDEnemyCharacter>(TypesOfEnemiesToSpawn[0], SpawnTransform))
+	
+	if (EnemiesToSpawnList.IsEmpty())
+	{
+		DeactivateSpawn();
+		return;
+	}
+
+	FTransform SpawnTransform;
+	SpawnTransform.SetLocation(GetActorLocation());
+	SpawnTransform.SetRotation(FQuat(GetActorRotation() + FRotator(0.f, -90.f, 0.f)));
+	SpawnTransform.SetScale3D(FVector(1.f, 1.f, 1.f));
+
+	if (ATWDEnemyCharacter* EnemySpawned = GetWorld()->SpawnActor<ATWDEnemyCharacter>(EnemiesToSpawnList.Pop(), SpawnTransform))
+	{
+		OnEnemySpawnInTheWorld.Broadcast(EnemySpawned);
+	}
 }
 
 void ASpawnBase::ActivateSpawn()
@@ -60,17 +89,26 @@ void ASpawnBase::ActivateSpawn()
 void ASpawnBase::DeactivateSpawn()
 {
 	SpawnerVFXComponent->Deactivate();
+	GetWorld()->GetTimerManager().ClearTimer(StartSpawnEnemiesTimerHandle);
+	bIsSpawnerActiv = false;
+	OnSpawningFinished.Broadcast();
 }
 
-void ASpawnBase::StartSpawning(float MaxWeight)
+void ASpawnBase::StartSpawning(float MaxWeight, int32 WaveNumber)
 {
 	
-	ActivateSpawn();
+	bIsSpawnerActiv = true;
+	CurrentSkeliMeleeWeightSpawned = 0.f;
+	CurrentSkeliRangeWeightSpawned = 0.f;
+	CurrentGhostHealWeightSpawned = 0.f;
 
+	CurrentWaveNumber = WaveNumber;
 	WaveMaxWeight = MaxWeight;
 	MaxSkeliMeleeWeight = MaxWeight * MaxWeightSkeliMeleeInfluence;
 	MaxSkeliRangeWeight = MaxWeight * MaxWeightSkeliRangeInfluence;
 	MaxGhostHealWeight = MaxWeight * MaxWeightGhostHealInfluence;
 
+	BuildWaveEnemyList();
+	ActivateSpawn();
 	GetWorld()->GetTimerManager().SetTimer(StartSpawnEnemiesTimerHandle, this, &ThisClass::SpawnEnemy, SpawnRate, true);
 }

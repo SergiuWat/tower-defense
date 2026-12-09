@@ -36,25 +36,30 @@ public:
 	void OpenInteractionWindow(bool bShowInteractionWindow);
 	void ShowInteractionText(bool bShowInteractionText);
 
+	bool CanInteractWithStructures();
+
 	void TogglePlayerStats();
 	bool IsPlayerStatsOpen();
 
 	void HandleHealthChange(const FOnAttributeChangeData& Data);
 	void HandleManaChange(const FOnAttributeChangeData& Data);
+	void HandleStaminaChange(const FOnAttributeChangeData& Data);
 	void HandleXpChange(const FOnAttributeChangeData& Data);
 	void HandleLevelChange(const FOnAttributeChangeData& Data);
 
 	UFUNCTION()
 	void HandleGoldChange(int32 NewGold);
 
-
 	void RefreshHUD();
 
 	void RefreshHealth();
 	void RefreshMana();
+	void RefreshStamina();
 	void RefreshXp();
 	void RefreshLevel();
 	void RefreshGold();
+	void RefreshWaveCountdown();
+
 
 	//
 	// Delegate Handles
@@ -66,8 +71,12 @@ public:
 	FDelegateHandle ManaChangedHandle;
 	FDelegateHandle MaxManaChangedHandle;
 
+	FDelegateHandle StaminaChangedHandle;
+	FDelegateHandle MaxStaminaChangedHandle;
+
 	FDelegateHandle XpChangedHandle;
 	FDelegateHandle MaxXpChangedHandle;
+
 	FDelegateHandle LevelChangedHandle;
 
 	FDelegateHandle GoldChangedHandle;
@@ -76,6 +85,8 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<AActor> StructureType;
+
+
 
 public:
 

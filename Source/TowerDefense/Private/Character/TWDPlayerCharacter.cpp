@@ -68,10 +68,13 @@ void ATWDPlayerCharacter::PossessedBy(AController* NewController)
 
 	ASC->InitAbilityActorInfo(GetPlayerState(), this);
 
+	if (bStartupDataApplied) return;
+
 	if (!CharacterStartUpData.IsNull())
 	{
 		if (UStartUpDatabase* LoadedData = CharacterStartUpData.LoadSynchronous())
 		{
+			bStartupDataApplied = true;
 			LoadedData->GiveToAbilitySystemComponent(Cast<UTWDAbilitySystemComponent>(GetAbilitySystemComponent()));
 		}
 	}

@@ -48,6 +48,11 @@ namespace TWDGameplayTags
 	namespace Cooldowns
 	{
 		UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Cooldowns_Enemies_Heal, "TWDGameplayTags.Cooldowns.Enemies.Heal");
+
+		UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Cooldowns_Player_DarkExplosion, "TWDGameplayTags.Cooldowns.Player.DarkExplosion");
+		UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Cooldowns_Player_IceSpikes, "TWDGameplayTags.Cooldowns.Player.IceSpikes");
+		UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Cooldowns_Player_EarthLine, "TWDGameplayTags.Cooldowns.Player.EarthLine");
+		UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_Cooldowns_Player_EarthProjectile, "TWDGameplayTags.Cooldowns.Player.EarthProjectile");
 	}
 
 	namespace Event
@@ -101,6 +106,7 @@ namespace TWDGameplayTags
 	namespace State
 	{
 		UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_State_Death, "TWDGameplayTags.State.Death");
+		UE_DEFINE_GAMEPLAY_TAG(TWDGameplayTags_State_Blocking, "TWDGameplayTags.State.Blocking");
 	}
 
 	namespace Tower

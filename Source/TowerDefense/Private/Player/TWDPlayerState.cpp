@@ -7,6 +7,8 @@
 #include "AbilitySystem/AttributeSets/TWDManaSet.h"
 #include "AbilitySystem/AttributeSets/TWDLevelSet.h"
 #include "AbilitySystem/AttributeSets/TWDPlayerStatsSet.h"
+#include "AbilitySystem/AttributeSets/TWDStaminaSet.h"
+#include "AbilitySystem/Abilities/Player/PlayerCharacterGameplayAbility.h"
 
 ATWDPlayerState::ATWDPlayerState()
 {
@@ -16,6 +18,7 @@ ATWDPlayerState::ATWDPlayerState()
 	ManaSet = CreateDefaultSubobject<UTWDManaSet>("ManaSet");
 	LevelSet = CreateDefaultSubobject<UTWDLevelSet>("LevelSet");
 	PlayerStatsSet = CreateDefaultSubobject<UTWDPlayerStatsSet>("PlayerStatsSet");
+	StaminaSet = CreateDefaultSubobject<UTWDStaminaSet>("StaminaSet");
 }
 
 UAbilitySystemComponent* ATWDPlayerState::GetAbilitySystemComponent() const
@@ -48,6 +51,13 @@ void ATWDPlayerState::RestorePlayerFullHp()
 	}
 }
 
+void ATWDPlayerState::RestoreResourcesAfterDeath()
+{
+	if (IsValid(HealthSet)) HealthSet->SetHealth(HealthSet->GetMaxHealth());
+	if (IsValid(ManaSet)) ManaSet->SetMana(ManaSet->GetMaxMana());
+	if (IsValid(StaminaSet)) StaminaSet->SetStamina(StaminaSet->GetMaxStamina());
+}
+
 void ATWDPlayerState::GrantLevelReward(int32 OldLevel, int32 NewLevel)
 {
 	if (!IsValid(PlayerStatsSet) || NewLevel <= OldLevel) return;
@@ -70,6 +80,7 @@ void ATWDPlayerState::AddStrengthPoints(int32 PointsToAdd)
 
 
 	PlayerStatsSet->SetStrength(PlayerStatsSet->GetStrength() + PointsToAdd);
+	StaminaSet->SetMaxStamina(StaminaSet->GetMaxStamina() + PointsToAdd * MaxStaminaPerStrength);
 	PlayerStatsSet->SetStatsPointsToSpend(PlayerStatsSet->GetStatsPointsToSpend() - PointsToAdd);
 }
 
@@ -80,6 +91,7 @@ void ATWDPlayerState::AddVitalityPoints(int32 PointsToAdd)
 
 
 	PlayerStatsSet->SetVitality(PlayerStatsSet->GetVitality() + PointsToAdd);
+	HealthSet->SetMaxHealth(HealthSet->GetMaxHealth() + PointsToAdd * MaxHealthPerVitality);
 	PlayerStatsSet->SetStatsPointsToSpend(PlayerStatsSet->GetStatsPointsToSpend() - PointsToAdd);
 }
 
@@ -89,6 +101,7 @@ void ATWDPlayerState::AddIntelligencePoints(int32 PointsToAdd)
 	if (!(PlayerStatsSet->GetStatsPointsToSpend() >= PointsToAdd)) return;
 
 	PlayerStatsSet->SetIntelligence(PlayerStatsSet->GetIntelligence() + PointsToAdd);
+	ManaSet->SetMaxMana(ManaSet->GetMaxMana() + PointsToAdd * MaxManaPerIntelligence);
 	PlayerStatsSet->SetStatsPointsToSpend(PlayerStatsSet->GetStatsPointsToSpend() - PointsToAdd);
 }
 
@@ -97,4 +110,42 @@ bool ATWDPlayerState::AreTherePointsAvailableToSpend()
 	if (!IsValid(PlayerStatsSet)) return false;
 
 	return PlayerStatsSet->GetStatsPointsToSpend() > 0;
+}
+
+bool ATWDPlayerState::CanUnlockSkill(TSubclassOf<UGameplayAbility> AbilityClass) const
+{
+	if (!AbilityClass || !IsValid(AbilitySystemComponent) || !IsValid(PlayerStatsSet)) return false;
+	if (PlayerStatsSet->GetSkillPointsToSpend() < 1.f) return false;
+
+	const UPlayerCharacterGameplayAbility* AbilityDefaults = Cast<UPlayerCharacterGameplayAbility>(AbilityClass.GetDefaultObject());
+	if (AbilityDefaults && AbilityDefaults->bUsesAbilitySlot && SpellSlots.Num() >= MaxSpellSlots) return false;
+
+	return AbilitySystemComponent->FindAbilitySpecFromClass(AbilityClass) == nullptr;
+}
+
+bool ATWDPlayerState::TryUnlockSkill(TSubclassOf<UGameplayAbility> AbilityClass)
+{
+	if (!CanUnlockSkill(AbilityClass)) return false;
+
+	FGameplayAbilitySpec AbilitySpec(AbilityClass);
+	AbilitySpec.Level = 1;
+	AbilitySpec.SourceObject = AbilitySystemComponent->GetAvatarActor();
+
+	const FGameplayAbilitySpecHandle Handle = AbilitySystemComponent->GiveAbilityIfMissing(AbilitySpec);
+	if (!Handle.IsValid()) return false;
+
+	const UPlayerCharacterGameplayAbility* AbilityDefaults = Cast<UPlayerCharacterGameplayAbility>(AbilityClass.GetDefaultObject());
+	if (AbilityDefaults && AbilityDefaults->bUsesAbilitySlot)
+	{
+		SpellSlots.Add(Handle);
+	}
+
+	PlayerStatsSet->SetSkillPointsToSpend(PlayerStatsSet->GetSkillPointsToSpend() - 1.f);
+	return true;
+}
+
+FGameplayAbilitySpecHandle ATWDPlayerState::GetSpellSlotHandle(int32 SlotIndex) const
+{
+	if (!SpellSlots.IsValidIndex(SlotIndex)) return FGameplayAbilitySpecHandle();
+	return SpellSlots[SlotIndex];
 }

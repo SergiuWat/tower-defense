@@ -57,6 +57,8 @@ public:
 	bool UpdatePlayerAggroInvestigation();
 	void ReleasePlayerEngagement();
 	
+	bool CanTargetPlayer(const ATWDPlayerCharacter* Player);
+
 protected:
 
 	virtual void BeginPlay() override;

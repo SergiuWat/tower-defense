@@ -9,6 +9,7 @@
 class ATWDPlayerCharacter;
 class ATWDPlayerController;
 class UPlayerCharacterCombatComponent;
+class UTexture2D;
 /**
  * 
  */
@@ -26,6 +27,12 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Warrior|Ability")
 	UPlayerCharacterCombatComponent* GetPlayerCombatComponent() const;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Ability Bar")
+	bool bUsesAbilitySlot = false;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Ability Bar")
+	TObjectPtr<UTexture2D> AbilityIcon;
 
 
 private:

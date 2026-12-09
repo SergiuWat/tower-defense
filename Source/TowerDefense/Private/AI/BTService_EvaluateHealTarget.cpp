@@ -8,6 +8,7 @@
 #include "Character/TWDEnemyHealer.h"
 #include "AbilitySystemComponent.h"
 #include "GameplayTagContainer.h"
+#include "TWDGameplayTags.h"
 
 UBTService_EvaluateHealTarget::UBTService_EvaluateHealTarget()
 {
@@ -30,7 +31,7 @@ void UBTService_EvaluateHealTarget::TickNode(UBehaviorTreeComponent & OwnerComp,
     ATWDEnemyHealer* Healer = Cast<ATWDEnemyHealer>(Controller->GetPawn());
 
     // added static here so we wont initialize this again every tick
-    static const FGameplayTag HealCooldownTag = FGameplayTag::RequestGameplayTag(TEXT("TWDGameplayTags.Cooldown.Enemies.Heal"));
+    static const FGameplayTag HealCooldownTag = TWDGameplayTags::Cooldowns::TWDGameplayTags_Cooldowns_Enemies_Heal;
 
     const UAbilitySystemComponent* ASC = IsValid(Healer) ? Healer->GetAbilitySystemComponent() : nullptr;
 

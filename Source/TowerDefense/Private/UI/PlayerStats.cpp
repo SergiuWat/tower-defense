@@ -7,6 +7,8 @@
 #include "Player/TWDPlayerState.h"
 #include "AbilitySystem/AttributeSets/TWDPlayerStatsSet.h"
 #include "AbilitySystemComponent.h"
+#include "Abilities/GameplayAbility.h"
+
 void UPlayerStats::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
@@ -16,6 +18,12 @@ void UPlayerStats::NativeOnInitialized()
 		AddStrengthButton->OnClicked.AddDynamic(this, &UPlayerStats::OnAddStrengthButtonPressed);
 		AddVitalityButton->OnClicked.AddDynamic(this, &UPlayerStats::OnAddVitalityButtonPressed);
 		AddIntelligenceButton->OnClicked.AddDynamic(this, &UPlayerStats::OnAddIntelligenceButtonPressed);
+
+		EarthLineAttackButton->OnClicked.AddDynamic(this, &UPlayerStats::OnEarthLineAttackButtonPressed);
+		DarkExplosionAttackButton->OnClicked.AddDynamic(this, &UPlayerStats::OnDarkExplosionAttackButtonPressed);
+		EarthProjectileAttackButton->OnClicked.AddDynamic(this, &UPlayerStats::OnEarthProjectileAttackButtonPressed);
+		BlockDamageButton->OnClicked.AddDynamic(this, &UPlayerStats::OnBlockDamageButtonPressed);
+		IceSpikesAttackButton->OnClicked.AddDynamic(this, &UPlayerStats::OnIceSpikesAttackButtonPressed);
 	}
 
 }
@@ -28,6 +36,8 @@ void UPlayerStats::UpdateStats()
 	UpdateVitalityPointsText();
 	UpdateIntelligencePointsText();
 	UpdateButtonsState();
+	UpdateSkillPointsText();
+	UpdateSkillButtonsState();
 }
 
 void UPlayerStats::UpdateStatsPointsText()
@@ -98,6 +108,43 @@ void UPlayerStats::UpdateIntelligencePointsText()
 	IntelligencePointsText->SetText(FText::FromString(IntelligenceText));
 }
 
+void UPlayerStats::UpdateSkillPointsText()
+{
+	ATWDPlayerState* PlayerState = Cast<ATWDPlayerState>(GetOwningPlayerState());
+	if (!IsValid(PlayerState) || !IsValid(SkillPointsText)) return;
+
+	UAbilitySystemComponent* ASC = PlayerState->GetAbilitySystemComponent();
+	if (!IsValid(ASC)) return;
+
+	const UTWDPlayerStatsSet* PlayerStatsSet = ASC->GetSet<UTWDPlayerStatsSet>();
+	if (!IsValid(PlayerStatsSet)) return;
+
+	const FString PointsText = FString::Printf(TEXT("Skill Points: %.0f"), PlayerStatsSet->GetSkillPointsToSpend());
+	SkillPointsText->SetText(FText::FromString(PointsText));
+}
+
+void UPlayerStats::UpdateSkillButtonsState()
+{
+	ATWDPlayerState* PlayerState = Cast<ATWDPlayerState>(GetOwningPlayerState());
+	if (!IsValid(PlayerState)) return;
+
+	EarthLineAttackButton->SetIsEnabled(PlayerState->CanUnlockSkill(EarthLineAttackAbility));
+	DarkExplosionAttackButton->SetIsEnabled(PlayerState->CanUnlockSkill(DarkExplosionAttackAbility));
+	EarthProjectileAttackButton->SetIsEnabled(PlayerState->CanUnlockSkill(EarthProjectileAttackAbility));
+	BlockDamageButton->SetIsEnabled(PlayerState->CanUnlockSkill(BlockDamageAbility));
+	IceSpikesAttackButton->SetIsEnabled(PlayerState->CanUnlockSkill(IceSpikesAttackAbility));
+}
+
+void UPlayerStats::UnlockSkill(TSubclassOf<UGameplayAbility> AbilityClass)
+{
+	ATWDPlayerState* PlayerState = Cast<ATWDPlayerState>(GetOwningPlayerState());
+	if (!IsValid(PlayerState)) return;
+
+	PlayerState->TryUnlockSkill(AbilityClass);
+	UpdateSkillPointsText();
+	UpdateSkillButtonsState();
+}
+
 void UPlayerStats::OnAddStrengthButtonPressed()
 {
 	ATWDPlayerState* PlayerState = Cast<ATWDPlayerState>(GetOwningPlayerState());
@@ -135,6 +182,31 @@ void UPlayerStats::OnAddIntelligenceButtonPressed()
 	UpdateStatsPointsText();
 	UpdateIntelligencePointsText();
 	UpdateButtonsState();
+}
+
+void UPlayerStats::OnEarthLineAttackButtonPressed()
+{
+	UnlockSkill(EarthLineAttackAbility);
+}
+
+void UPlayerStats::OnDarkExplosionAttackButtonPressed()
+{
+	UnlockSkill(DarkExplosionAttackAbility);
+}
+
+void UPlayerStats::OnEarthProjectileAttackButtonPressed()
+{
+	UnlockSkill(EarthProjectileAttackAbility);
+}
+
+void UPlayerStats::OnBlockDamageButtonPressed()
+{
+	UnlockSkill(BlockDamageAbility);
+}
+
+void UPlayerStats::OnIceSpikesAttackButtonPressed()
+{
+	UnlockSkill(IceSpikesAttackAbility);
 }
 
 void UPlayerStats::UpdateButtonsState()

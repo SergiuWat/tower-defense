@@ -7,6 +7,7 @@
 #include "SpawnBase.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnEnemySpawnInTheWorld, AActor*, SpawnedActor);
+DECLARE_MULTICAST_DELEGATE(FOnSpawningFinished);
 
 class UNiagaraComponent;
 class UNiagaraSystem;
@@ -27,6 +28,8 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Spawn Information")
 	TArray<TSubclassOf<ATWDEnemyCharacter>> TypesOfEnemiesToSpawn;
+
+	FOnSpawningFinished OnSpawningFinished;
 
 	//
 	// individual enemy weight (these should be added in the enemy class but put them in here because its easier to edit them)
@@ -84,7 +87,7 @@ public:
 	void ActivateSpawn();
 	void DeactivateSpawn();
 
-	void StartSpawning(float MaxWeight);
+	void StartSpawning(float MaxWeight, int32 WaveNumber);
 
 protected:
 
@@ -98,7 +101,16 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USceneComponent> SceneComponent;
 
+	UPROPERTY()
+	TArray<TSubclassOf<ATWDEnemyCharacter>> EnemiesToSpawnList;
+
+	void BuildWaveEnemyList();
+
+	int32 CurrentWaveNumber;
+
 	FTimerHandle StartSpawnEnemiesTimerHandle;
+
+	bool bIsSpawnerActiv = false;
 
 	UFUNCTION()
 	void SpawnEnemy();
@@ -107,4 +119,6 @@ private:
 	float CurrentSkeliRangeWeightSpawned;
 	float CurrentGhostHealWeightSpawned;
 
+public:
+	FORCEINLINE bool GetIsSpawnerActive() const { return bIsSpawnerActiv; }
 };

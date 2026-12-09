@@ -15,20 +15,28 @@
 #include "Towers/StoneOfLife.h"
 #include "Player/TWDPlayerController.h"
 #include "UI/PlayerStats.h"
+#include "AbilitySystem/AttributeSets/TWDStaminaSet.h"
+#include "GameMods/TWDGameModeBase.h"
 
 void ATWDHud::BeginPlay()
 {
 	Super::BeginPlay();
 
-	APlayerController* PC = GetOwningPlayerController();
-	if (PC && CharacterOverlayClass)
+	APlayerController* PlayerController = GetOwningPlayerController();
+	if (PlayerController && CharacterOverlayClass)
 	{
-		CharacterOverlay = CreateWidget<UCharacterOverlay>(PC, CharacterOverlayClass);
+		CharacterOverlay = CreateWidget<UCharacterOverlay>(PlayerController, CharacterOverlayClass);
 		if (CharacterOverlay)
 		{
 			TryInitializeOverlay();
 			CharacterOverlay->AddToViewport();
 		}	
+	}
+
+	if (ATWDGameModeBase* GameMode = GetWorld()->GetAuthGameMode<ATWDGameModeBase>())
+	{
+		GameMode->OnWaveCountdownChanged.AddUObject(this, &ATWDHud::RefreshWaveCountdown);
+		RefreshWaveCountdown();
 	}
 }
 
@@ -36,11 +44,11 @@ void ATWDHud::TryInitializeOverlay()
 {
 	if (!IsValid(CharacterOverlay)) return;
 	
-	APlayerController* PC = GetOwningPlayerController();
+	APlayerController* PlayerController = GetOwningPlayerController();
 
-	if (!IsValid(PC)) return;
+	if (!IsValid(PlayerController)) return;
 
-	ATWDPlayerCharacter* PlayerCharacter = Cast<ATWDPlayerCharacter>(PC->GetPawn());
+	ATWDPlayerCharacter* PlayerCharacter = Cast<ATWDPlayerCharacter>(PlayerController->GetPawn());
 
 	if(!IsValid(PlayerCharacter)) return;
 
@@ -58,7 +66,9 @@ void ATWDHud::TryInitializeOverlay()
 							XpChangedHandle.IsValid() &&
 							MaxXpChangedHandle.IsValid() &&
 							LevelChangedHandle.IsValid() &&
-							GoldChangedHandle.IsValid();
+							GoldChangedHandle.IsValid() &&
+							StaminaChangedHandle.IsValid() &&
+							MaxStaminaChangedHandle.IsValid();
 
 	if (bAreHandlesValid)
 	{
@@ -71,6 +81,9 @@ void ATWDHud::TryInitializeOverlay()
 
 	ManaChangedHandle = ASC->GetGameplayAttributeValueChangeDelegate(UTWDManaSet::GetManaAttribute()).AddUObject(this, &ATWDHud::HandleManaChange);
 	MaxManaChangedHandle = ASC->GetGameplayAttributeValueChangeDelegate(UTWDManaSet::GetMaxManaAttribute()).AddUObject(this, &ATWDHud::HandleManaChange);
+
+	StaminaChangedHandle = ASC->GetGameplayAttributeValueChangeDelegate(UTWDStaminaSet::GetStaminaAttribute()).AddUObject(this, &ATWDHud::HandleStaminaChange);
+	MaxStaminaChangedHandle = ASC->GetGameplayAttributeValueChangeDelegate(UTWDStaminaSet::GetMaxStaminaAttribute()).AddUObject(this, &ATWDHud::HandleStaminaChange);
 
 	XpChangedHandle = ASC->GetGameplayAttributeValueChangeDelegate(UTWDLevelSet::GetXpAttribute()).AddUObject(this, &ATWDHud::HandleXpChange);
 	MaxXpChangedHandle = ASC->GetGameplayAttributeValueChangeDelegate(UTWDLevelSet::GetMaxXpAttribute()).AddUObject(this, &ATWDHud::HandleXpChange);
@@ -101,7 +114,7 @@ void ATWDHud::OpenInteractionWindow(bool bShowInteractionWindow)
 		return;
 	}
 
-	if (!IsValid(StructureType)) return;
+	if (!IsValid(StructureType) || !CanInteractWithStructures()) return;
 
 	if (ATowerBase* Tower = Cast<ATowerBase>(StructureType))
 	{
@@ -127,7 +140,7 @@ void ATWDHud::OpenInteractionWindow(bool bShowInteractionWindow)
 void ATWDHud::ShowInteractionText(bool bShowInteractionText)
 {
 
-	CharacterOverlay->ShowInteractionText(bShowInteractionText);
+	CharacterOverlay->ShowInteractionText(bShowInteractionText && CanInteractWithStructures());
 
 	//if (!bShowInteractionText)
 	//{
@@ -135,6 +148,12 @@ void ATWDHud::ShowInteractionText(bool bShowInteractionText)
 	//	return;
 	//}
 
+}
+
+bool ATWDHud::CanInteractWithStructures()
+{
+	const ATWDGameModeBase* GameMode = GetWorld()->GetAuthGameMode<ATWDGameModeBase>();
+	return IsValid(GameMode) && GameMode->GetWaveState() == EWaveState::Preparation;
 }
 
 void ATWDHud::TogglePlayerStats()
@@ -180,6 +199,11 @@ void ATWDHud::HandleManaChange(const FOnAttributeChangeData& Data)
 	RefreshMana();
 }
 
+void ATWDHud::HandleStaminaChange(const FOnAttributeChangeData& Data)
+{
+	RefreshStamina();
+}
+
 void ATWDHud::HandleXpChange(const FOnAttributeChangeData& Data)
 {
 	RefreshXp();
@@ -202,6 +226,7 @@ void ATWDHud::RefreshHUD()
 {
 	RefreshHealth();
 	RefreshMana();
+	RefreshStamina();
 	RefreshXp();
 	RefreshLevel();
 	RefreshGold();
@@ -226,6 +251,17 @@ void ATWDHud::RefreshMana()
 	if (!IsValid(ManaSet)) return;
 
 	CharacterOverlay->UpdateMana(ManaSet->GetMana(), ManaSet->GetMaxMana());
+}
+
+void ATWDHud::RefreshStamina()
+{
+
+	if (!IsValid(ASC) || !IsValid(CharacterOverlay)) return;
+
+	const UTWDStaminaSet* StaminaSet = ASC->GetSet<UTWDStaminaSet>();
+	if (!IsValid(StaminaSet)) return;
+
+	CharacterOverlay->UpdateStamina(StaminaSet->GetStamina(), StaminaSet->GetMaxStamina());
 }
 
 void ATWDHud::RefreshXp()
@@ -261,5 +297,24 @@ void ATWDHud::RefreshGold()
 	if (!IsValid(PlayerState)) return;
 
 	CharacterOverlay->UpdateGoldText(PlayerState->GetGold());
+}
+
+void ATWDHud::RefreshWaveCountdown()
+{
+	const ATWDGameModeBase* GameMode = GetWorld()->GetAuthGameMode<ATWDGameModeBase>();
+	if (!IsValid(GameMode) || !IsValid(CharacterOverlay)) return;
+
+	const bool bIsWavePreparation = GameMode->GetWaveState() == EWaveState::Preparation;
+	CharacterOverlay->UpdateWaveCountdownText(bIsWavePreparation, GameMode->GetWaveNumber(), GameMode->GetSecondsUntilNextWave());
+
+	CharacterOverlay->ShowInteractionText(bIsWavePreparation && IsValid(StructureType));
+
+
+	// this will handle if the player has the interaction open when the wave starting so we will close it
+	ATWDPlayerController* PlayerController = Cast<ATWDPlayerController>(GetOwningPlayerController());
+	if (!bIsWavePreparation && IsValid(PlayerController) && PlayerController->bIsInteractionWindowOpened)
+	{
+		OpenInteractionWindow(false);
+	}
 }
 

@@ -6,6 +6,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Engine/TargetPoint.h"
 #include "Spawner/SpawnBase.h"
+#include "Player/TWDPlayerController.h"
 
 void ATWDGameModeBase::StartPlay()
 {
@@ -33,21 +34,69 @@ void ATWDGameModeBase::StartPlay()
 		if (!IsValid(Spawner)) continue;
 
 		//Spawner->ActivateSpawn();
-		Spawner->OnEnemySpawnInTheWorld.AddUniqueDynamic(this, &ThisClass::OnEnemySpawnInTheWorld);
-		
+		Spawner->OnEnemySpawnInTheWorld.AddUniqueDynamic(this, &ATWDGameModeBase::OnEnemySpawnInTheWorld);
+
+		// here we handle when the player kills the enemy befoare the spawner gets to deactivate
+		Spawner->OnSpawningFinished.AddUObject(this, &ATWDGameModeBase::TryFinishWave);
 		CachedSpawnwers.AddUnique(Spawner);		
 	}
 
 	NextWaveSecondsPassed = SecondsBetweenWaves;
 
-	GetWorld()->GetTimerManager().SetTimer(UpdateUITimerHandle, this, &ThisClass::UpdateUITimerFinished, 1.f, true);
+	GetWorld()->GetTimerManager().SetTimer(UpdateUITimerHandle, this, &ATWDGameModeBase::UpdateUITimerFinished, 1.f, true);
 	 
 	Super::StartPlay();
+}
+
+void ATWDGameModeBase::HandleEnemyRemoved(AActor* Enemy)
+{
+	if (!IsValid(Enemy)) return;
+
+	if (!EnemiesInTheWorld.IsEmpty())
+	{
+		EnemiesInTheWorld.Remove(Enemy);
+	}
+
+	TryFinishWave();
 }
 
 void ATWDGameModeBase::HandleStoneOfLifeDestruction()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Stone of Life destroyed - defeat"));
+
+	WaveState = EWaveState::Defeat;
+
+	for (int i = 0; i < CachedSpawnwers.Num(); i++)
+	{
+		CachedSpawnwers[i]->DeactivateSpawn();
+	}
+
+	GetWorldTimerManager().ClearTimer(UpdateUITimerHandle);
+	OnWaveCountdownChanged.Broadcast();
+}
+
+void ATWDGameModeBase::HandleSpawnWave()
+{
+	UE_LOG(LogTemp, Warning, TEXT("Wave Spawned"));
+
+	GetWorld()->GetTimerManager().ClearTimer(UpdateUITimerHandle);
+
+	const int32 UnlockedPortals = FMath::Clamp(1 + WaveNumber / 5, 1, CachedSpawnwers.Num());
+
+	WaveState = EWaveState::WaveActive;
+
+	// we call it here so we can hide the text countdown
+	OnWaveCountdownChanged.Broadcast();
+
+	MaxWeight = MaxWeight + (WaveNumber * WaveMaxWeightInfluence);
+
+	for (int i = 0; i < UnlockedPortals; i++) 
+	{
+		CachedSpawnwers[i]->StartSpawning(MaxWeight / UnlockedPortals, WaveNumber);
+	}
+	//CachedSpawnwers[1]->StartSpawning(MaxWeight, WaveNumber);
+
+
 }
 
 void ATWDGameModeBase::OnEnemySpawnInTheWorld(AActor* SpawnedActor)
@@ -60,17 +109,46 @@ void ATWDGameModeBase::OnEnemySpawnInTheWorld(AActor* SpawnedActor)
 void ATWDGameModeBase::UpdateUITimerFinished()
 {
 	NextWaveSecondsPassed--;
-	//UE_LOG(LogTemp, Warning, TEXT("Seconde Until Next Wave: %f"), NextWaveSecondsPassed);
+	UE_LOG(LogTemp, Warning, TEXT("Seconde Until Next Wave: %d"), NextWaveSecondsPassed);
 
 	if (NextWaveSecondsPassed <= 0)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Wave Spawned"));
-
-		MaxWeight = MaxWeight + (WaveNumber * WaveMaxWeightInfluence);
-
-		CachedSpawnwers[1]->StartSpawning(MaxWeight);
-
-		GetWorld()->GetTimerManager().ClearTimer(UpdateUITimerHandle);
+		UE_LOG(LogTemp, Warning, TEXT("Wave number Spawned: %d"), WaveNumber);
+		HandleSpawnWave();
+		return;
 	}
+
+	OnWaveCountdownChanged.Broadcast();
 	
+}
+
+bool ATWDGameModeBase::AreSpawnersActive()
+{
+	for (ASpawnBase* Spawner : CachedSpawnwers)
+	{
+		if (Spawner->GetIsSpawnerActive())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void ATWDGameModeBase::TryFinishWave()
+{
+	if (WaveState != EWaveState::WaveActive || !EnemiesInTheWorld.IsEmpty() || AreSpawnersActive()) return;
+
+	WaveState = EWaveState::Preparation;
+
+	if (ATWDPlayerController* PlayerController = Cast<ATWDPlayerController>(GetWorld()->GetFirstPlayerController()))
+	{
+		PlayerController->RespawnAfterWave();
+	}
+
+	NextWaveSecondsPassed = SecondsBetweenWaves;
+	WaveNumber++;
+	OnWaveCountdownChanged.Broadcast();
+	UE_LOG(LogTemp, Warning, TEXT("Wave ended prepare for next wave"));
+	GetWorld()->GetTimerManager().SetTimer(UpdateUITimerHandle, this, &ATWDGameModeBase::UpdateUITimerFinished, 1.f, true);
+
 }

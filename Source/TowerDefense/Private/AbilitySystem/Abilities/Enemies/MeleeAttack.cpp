@@ -12,6 +12,7 @@
 #include "Weapons/WeaponBase.h"
 #include "Components/EnemyCombatComponent.h"
 #include "Utils/TWDFunctionLibrary.h"
+#include "Player/TWDAIController.h"
 
 
 UMeleeAttack::UMeleeAttack()
@@ -105,7 +106,12 @@ void UMeleeAttack::OnHitEventReceived(FGameplayEventData Payload)
 
 	const FGameplayTag& DamageTag = TWDGameplayTags::Weapon::Data::TWDGameplayTags_Weapon_Data_Damage;
 
-	TrySendGameplayEffectToActor(TargetASC, Context, DamageEffectClass, DamageTag, WeaponBase->BaseDamage);
+	const APawn* Enemy = Cast<APawn>(GetAvatarActorFromActorInfo());
+	const ATWDAIController* AIController = Enemy ? Cast<ATWDAIController>(Enemy->GetController()) : nullptr;
+	const float Damage = AIController ? static_cast<float>(AIController->ProfileTest.SkeliMeleeWeaponDamage) : WeaponBase->BaseDamage;
+
+	TrySendGameplayEffectToActor(TargetASC, Context, DamageEffectClass, DamageTag, Damage);
+	
 
 	HitActors.Add(TargetKey);
 }

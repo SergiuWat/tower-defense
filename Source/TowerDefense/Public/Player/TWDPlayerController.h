@@ -9,9 +9,12 @@
 
 class UInputMappingContext;
 class UInputAction;
+class ATWDPlayerCharacter;
+class ASpectatorPawn;
 struct FInputActionValue;
 struct FGameplayTag;
 struct FGameplayTagContainer;
+
 
 UCLASS()
 class TOWERDEFENSE_API ATWDPlayerController : public APlayerController, public IGenericTeamAgentInterface
@@ -25,6 +28,15 @@ public:
 	virtual FGenericTeamId GetGenericTeamId() const override;
 
 	bool bIsInteractionWindowOpened = false;
+
+	UFUNCTION(BlueprintCallable, Category = "Death")
+	void BeginPlayerDeath();
+
+	UFUNCTION(BlueprintCallable, Category = "Death")
+	void EnterDeathSpectator();
+
+	void RespawnAfterWave();
+	bool IsPlayerDead();
 protected:
 
 	virtual void SetupInputComponent() override;
@@ -88,6 +100,8 @@ private:
 	void OpenPlayerStatsWidget();
 	void CloseCurrentWidgetWindow();
 
+	void ActivateSpellSlot(int32 SlotIndex);
+
 	void FirstAbilityPressed();
 	void SecondAbilityPressed();
 
@@ -99,5 +113,13 @@ private:
 
 	// Input actions and functions
 
+	UPROPERTY(Transient)
+	TObjectPtr<ATWDPlayerCharacter> DeadPlayerCharacter;
+
+	UPROPERTY(Transient)
+	TObjectPtr<ASpectatorPawn> DeathSpectator;
+
+	bool bDeathMontageFinished = false;
+	bool bRespawnPending = false;
 
 };

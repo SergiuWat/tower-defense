@@ -27,10 +27,16 @@ void UPlayerAreaDamage::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 		return;
 	}
 
+	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
+
 	const UTWDPlayerStatsSet* Stats = SourceASC->GetSet<UTWDPlayerStatsSet>();
 
 	const FVector Origin = PlayerCharacter->GetActorLocation();
-	//DrawDebugSphere(PlayerCharacter->GetWorld(), Origin, Radius, 32, FColor::Green, false, 2.f, 0, 2.f);
+	//DrawDebugSphere(GetWorld(), Origin, Radius, 32, FColor::Green, false, 2.f, 0, 2.f);
 	const float Damage = BaseDamage + Stats->GetIntelligence() * DamagePerIntelligence;
 
 	if (IsValid(SpellVFX))

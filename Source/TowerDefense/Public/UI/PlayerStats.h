@@ -8,6 +8,7 @@
 
 class UButton;
 class UTextBlock;
+class UGameplayAbility;
 /**
  * 
  */
@@ -39,12 +40,49 @@ public:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UButton> AddIntelligenceButton;
 
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> SkillPointsText;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> EarthLineAttackButton;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> DarkExplosionAttackButton;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> EarthProjectileAttackButton;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> BlockDamageButton;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButton> IceSpikesAttackButton;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Skills")
+	TSubclassOf<UGameplayAbility> EarthLineAttackAbility;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Skills")
+	TSubclassOf<UGameplayAbility> DarkExplosionAttackAbility;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Skills")
+	TSubclassOf<UGameplayAbility> EarthProjectileAttackAbility;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Skills")
+	TSubclassOf<UGameplayAbility> BlockDamageAbility;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Skills")
+	TSubclassOf<UGameplayAbility> IceSpikesAttackAbility;
+
 	void UpdateStats();
 
 	void UpdateStatsPointsText();
 	void UpdateStrengthPointsText();
 	void UpdateVitalityPointsText();
 	void UpdateIntelligencePointsText();
+
+	void UpdateSkillPointsText();
+	void UpdateSkillButtonsState();
+	void UnlockSkill(TSubclassOf<UGameplayAbility> AbilityClass);
 
 	UFUNCTION()
 	void OnAddStrengthButtonPressed();
@@ -55,7 +93,24 @@ public:
 	UFUNCTION()
 	void OnAddIntelligenceButtonPressed();
 
+	UFUNCTION()
+	void OnEarthLineAttackButtonPressed();
+
+	UFUNCTION()
+	void OnDarkExplosionAttackButtonPressed();
+
+	UFUNCTION()
+	void OnEarthProjectileAttackButtonPressed();
+
+	UFUNCTION()
+	void OnBlockDamageButtonPressed();
+
+	UFUNCTION()
+	void OnIceSpikesAttackButtonPressed();
+
 	void UpdateButtonsState();
+
+
 
 protected:
 	virtual void NativeOnInitialized() override;
