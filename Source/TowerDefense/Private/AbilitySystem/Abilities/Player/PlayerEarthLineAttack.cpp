@@ -42,6 +42,8 @@ void UPlayerEarthLineAttack::ActivateAbility(const FGameplayAbilitySpecHandle Ha
 		return;
 	}
 
+	PlayCastSoundAtLocation(LineStart);
+
 	if (IsValid(SpellVFX))
 	{
 		UNiagaraFunctionLibrary::SpawnSystemAtLocation(PlayerCharacter, SpellVFX, LineStart, AimRotation);

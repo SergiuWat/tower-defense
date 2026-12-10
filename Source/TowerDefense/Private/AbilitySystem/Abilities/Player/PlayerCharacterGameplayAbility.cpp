@@ -5,6 +5,7 @@
 #include "Character/TWDPlayerCharacter.h"
 #include "Player/TWDPlayerController.h"
 #include "Components/PlayerCharacterCombatComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 ATWDPlayerCharacter* UPlayerCharacterGameplayAbility::GetPlayerCharacterFromActorInfo()
 {
@@ -27,4 +28,12 @@ ATWDPlayerController* UPlayerCharacterGameplayAbility::GetPlayerControllerFromAc
 UPlayerCharacterCombatComponent* UPlayerCharacterGameplayAbility::GetPlayerCombatComponent() const
 {
 	return GetAvatarActorFromActorInfo() ? GetAvatarActorFromActorInfo()->FindComponentByClass<UPlayerCharacterCombatComponent>() : nullptr;
+}
+
+void UPlayerCharacterGameplayAbility::PlayCastSoundAtLocation(const FVector& Location) const
+{
+	const AActor* Avatar = GetAvatarActorFromActorInfo();
+	if (!IsValid(Avatar) || !IsValid(CastSound)) return;
+
+	UGameplayStatics::PlaySoundAtLocation(Avatar, CastSound, Location);
 }

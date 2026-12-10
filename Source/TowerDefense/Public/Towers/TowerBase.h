@@ -23,6 +23,8 @@ class UAttackSlotsComponent;
 class UStructureDestructionComponent;
 class ATWDPlayerState;
 class ATWDHud;
+class UAudioComponent;
+class USoundBase;
 struct FGameplayEventData;
 
 UCLASS()
@@ -57,6 +59,9 @@ public:
 
 	virtual bool GetIsTowerDestroyed() const override;
 
+	UPROPERTY(EditAnywhere, Category = "Tower")
+	bool bStartDestroyed = false;
+
 	bool bIsTowerDestroyed = false;
 
 	UPROPERTY(EditDefaultsOnly, Category = "VFX")
@@ -67,6 +72,12 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "VFX")
 	TObjectPtr<UNiagaraSystem> LaserHitVFX;
+
+	UPROPERTY(VisibleAnywhere, Category = "Audio")
+	TObjectPtr<UAudioComponent> LaserAudioComponent;
+
+	UPROPERTY(EditAnywhere, Category = "Audio")
+	TObjectPtr<USoundBase> DestructionSoundEffect;
 
 	FTimerHandle TickDamageHandle;
 	

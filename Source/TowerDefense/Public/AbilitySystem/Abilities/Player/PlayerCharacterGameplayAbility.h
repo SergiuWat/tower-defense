@@ -10,6 +10,7 @@ class ATWDPlayerCharacter;
 class ATWDPlayerController;
 class UPlayerCharacterCombatComponent;
 class UTexture2D;
+class USoundBase;
 /**
  * 
  */
@@ -34,6 +35,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Ability Bar")
 	TObjectPtr<UTexture2D> AbilityIcon;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Audio")
+	TObjectPtr<USoundBase> CastSound;
+
+	void PlayCastSoundAtLocation(const FVector& Location) const;
 
 private:
 

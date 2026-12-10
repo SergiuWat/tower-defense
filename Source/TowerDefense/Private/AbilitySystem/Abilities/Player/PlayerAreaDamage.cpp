@@ -36,6 +36,8 @@ void UPlayerAreaDamage::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 	const UTWDPlayerStatsSet* Stats = SourceASC->GetSet<UTWDPlayerStatsSet>();
 
 	const FVector Origin = PlayerCharacter->GetActorLocation();
+
+	PlayCastSoundAtLocation(Origin);
 	//DrawDebugSphere(GetWorld(), Origin, Radius, 32, FColor::Green, false, 2.f, 0, 2.f);
 	const float Damage = BaseDamage + Stats->GetIntelligence() * DamagePerIntelligence;
 

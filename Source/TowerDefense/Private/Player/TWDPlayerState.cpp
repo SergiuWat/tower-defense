@@ -9,6 +9,8 @@
 #include "AbilitySystem/AttributeSets/TWDPlayerStatsSet.h"
 #include "AbilitySystem/AttributeSets/TWDStaminaSet.h"
 #include "AbilitySystem/Abilities/Player/PlayerCharacterGameplayAbility.h"
+#include "NiagaraFunctionLibrary.h"
+#include "Kismet/GameplayStatics.h"
 
 ATWDPlayerState::ATWDPlayerState()
 {
@@ -67,6 +69,13 @@ void ATWDPlayerState::GrantLevelReward(int32 OldLevel, int32 NewLevel)
 
 	PlayerStatsSet->SetStatsPointsToSpend(PlayerStatsSet->GetStatsPointsToSpend() + StatsPointGained);
 	
+	AActor* PlayerAvatar = AbilitySystemComponent->GetAvatarActor();
+	if (IsValid(PlayerAvatar) && IsValid(LevelUpVFX) && IsValid(LevelUpSoundEffect))
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(PlayerAvatar, LevelUpVFX, PlayerAvatar->GetActorLocation());
+		UGameplayStatics::PlaySoundAtLocation(GetWorld(), LevelUpSoundEffect, PlayerAvatar->GetActorLocation());
+	}
+
 	if (SkillPointsGained > 0)
 	{
 		PlayerStatsSet->SetSkillPointsToSpend(PlayerStatsSet->GetSkillPointsToSpend() + SkillPointsGained);

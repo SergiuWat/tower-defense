@@ -48,6 +48,7 @@ void UPlayerProjectileSpell::ActivateAbility(const FGameplayAbilitySpecHandle Ha
 
 	Projectile->Damage += Stats->GetIntelligence() * DamagePerIntelligence;
 	Projectile->LaunchToward(SpawnLocation + Direction * 1000.f);
+	PlayCastSoundAtLocation(SpawnLocation);
 
 	EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
 }

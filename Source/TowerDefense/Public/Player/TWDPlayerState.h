@@ -18,6 +18,8 @@ class UTWDStaminaSet;
 class UTWDPlayerStatsSet;
 class UTWDAbilitySystemComponent;
 class UGameplayAbility;
+class UNiagaraSystem;
+class USoundBase;
 /**
  * 
  */
@@ -63,6 +65,12 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Gold")
 	float MaxStaminaPerStrength = 10.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Level|VFX")
+	TObjectPtr<UNiagaraSystem> LevelUpVFX;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Level|SFX")
+	TObjectPtr<USoundBase> LevelUpSoundEffect;
 
 private:
 

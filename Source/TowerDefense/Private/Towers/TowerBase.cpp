@@ -18,6 +18,8 @@
 #include "Components/StructureDestructionComponent.h"
 #include "Player/TWDPlayerState.h"
 #include "UI/TWDHud.h"
+#include "Components/AudioComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 ATowerBase::ATowerBase()
 {
@@ -48,6 +50,7 @@ ATowerBase::ATowerBase()
 
 	GlobeNiagaraComponent = CreateDefaultSubobject<UNiagaraComponent>("Globe Niagara Component");
 	GlobeNiagaraComponent->SetupAttachment(GlobeVFXPosition);
+	GlobeNiagaraComponent->SetAutoActivate(false);
 
 	LaserNiagaraComponent = CreateDefaultSubobject<UNiagaraComponent>("Laser Niagara Component");
 	LaserNiagaraComponent->SetupAttachment(GlobeVFXPosition);
@@ -56,6 +59,10 @@ ATowerBase::ATowerBase()
 
 	LaserHitNiagaraComponent = CreateDefaultSubobject<UNiagaraComponent>("Laser Hit Niagara Component");
 	LaserHitNiagaraComponent->SetAutoActivate(false);
+
+	LaserAudioComponent = CreateDefaultSubobject<UAudioComponent>(TEXT("Laser Audio"));
+	LaserAudioComponent->SetupAttachment(GlobeVFXPosition);
+	LaserAudioComponent->SetAutoActivate(false);
 
 	AbilitySystemComponent = CreateDefaultSubobject<UTWDAbilitySystemComponent>("AbilitySystemComponent");
 
@@ -100,8 +107,10 @@ void ATowerBase::BeginPlay()
 	if (IsValid(GlobeVFX))
 	{
 		GlobeNiagaraComponent->SetAsset(GlobeVFX);
-		
-		GlobeNiagaraComponent->Activate();
+		if (!bStartDestroyed)
+		{
+			GlobeNiagaraComponent->Activate();
+		}
 	}
 
 	if (IsValid(LaserVFX))
@@ -112,6 +121,16 @@ void ATowerBase::BeginPlay()
 	if (IsValid(LaserHitVFX))
 	{
 		LaserHitNiagaraComponent->SetAsset(LaserHitVFX);
+	}
+
+	if (bStartDestroyed)
+	{
+		bIsTowerDestroyed = true;
+		HealthSet->SetHealth(0.f);
+		SphereCollision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		MeshComponent->SetVisibility(false);
+		WidgetComponent->SetVisibility(false);
 	}
 
 	SphereCollision->OnComponentBeginOverlap.AddDynamic(this, &ATowerBase::OnOverlapBegin);
@@ -198,6 +217,7 @@ void ATowerBase::OnTowerDestruction(const FGameplayEventData* Payload)
 	if (bIsTowerDestroyed) return;
 	bIsTowerDestroyed = true;
 
+
 	UnbindTargetASC();
 	CurrentTarget.Reset();
 	EnemiesInRange.Reset();
@@ -205,6 +225,12 @@ void ATowerBase::OnTowerDestruction(const FGameplayEventData* Payload)
 	GlobeNiagaraComponent->Deactivate();
 	LaserNiagaraComponent->Deactivate();
 	LaserHitNiagaraComponent->Deactivate();
+	LaserAudioComponent->Stop();
+
+	if (IsValid(DestructionSoundEffect))
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, DestructionSoundEffect, GetActorLocation());
+	}
 
 	MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	MeshComponent->SetVisibility(false);
@@ -328,7 +354,12 @@ void ATowerBase::SelectNewTarget()
 	LaserHitNiagaraComponent->Deactivate();
 	LaserNiagaraComponent->Deactivate();
 	CurrentTarget = GetRandomTargetFromTargetsInRange();
-	if (!CurrentTarget.IsValid()) return;
+
+	if (!CurrentTarget.IsValid())
+	{
+		LaserAudioComponent->Stop();
+		return;
+	}
 
 	TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(CurrentTarget.Get());
 
@@ -341,6 +372,11 @@ void ATowerBase::SelectNewTarget()
 
 	LaserNiagaraComponent->Activate();
 	LaserHitNiagaraComponent->Activate();
+
+	if (!LaserAudioComponent->IsPlaying())
+	{
+		LaserAudioComponent->Play();
+	}
 
 	LaserNiagaraComponent->SetNiagaraVariableVec3(FString("User.LaserEnd"), FVector(CurrentTarget->GetActorLocation()));
 	LaserHitNiagaraComponent->SetWorldLocation(CurrentTarget->GetActorLocation());
