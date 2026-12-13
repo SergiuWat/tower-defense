@@ -55,6 +55,7 @@ void ATWDGameModeBase::HandleEnemyRemoved(AActor* Enemy)
 	if (!EnemiesInTheWorld.IsEmpty())
 	{
 		EnemiesInTheWorld.Remove(Enemy);
+		UE_LOG(LogTemp, Warning, TEXT("Enemies Alive: %d"), EnemiesInTheWorld.Num());
 	}
 
 	TryFinishWave();

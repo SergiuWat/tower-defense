@@ -15,6 +15,9 @@
 #include "GameFramework/SpectatorPawn.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Camera/CameraShakeBase.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Kismet/GameplayStatics.h"
 
 #include "TWDGameplayTags.h"
 
@@ -127,6 +130,33 @@ bool ATWDPlayerController::IsPlayerDead()
 {
 	return IsValid(DeadPlayerCharacter);
 }
+
+void ATWDPlayerController::PlayHitImpact(TSubclassOf<UCameraShakeBase> CameraShake, float ShakeScale, float Duration, float TimeDilation)
+{
+	if (IsValid(PlayerCameraManager) && CameraShake)
+	{
+		PlayerCameraManager->StartCameraShake(CameraShake, ShakeScale);
+	}
+
+	if (GetWorldTimerManager().IsTimerActive(HitStopTimerHandle)) return;
+	if (Duration <= 0.f) return;
+
+	PreviousTimeDilation = UGameplayStatics::GetGlobalTimeDilation(this);
+
+	const float Dilation = FMath::Clamp(TimeDilation, 0.01f, 1.f);
+
+	if (PreviousTimeDilation <= Dilation) return;
+
+	UGameplayStatics::SetGlobalTimeDilation(this, Dilation);
+
+	GetWorldTimerManager().SetTimer(HitStopTimerHandle, this, &ATWDPlayerController::RestoreTimeDilation, Duration * Dilation, false);
+}
+
+void ATWDPlayerController::RestoreTimeDilation()
+{
+	UGameplayStatics::SetGlobalTimeDilation(this, PreviousTimeDilation);
+}
+
 
 #pragma region Inputs
 

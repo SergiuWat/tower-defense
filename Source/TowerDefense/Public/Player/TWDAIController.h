@@ -18,7 +18,7 @@ class UPlayerChasingSlots;
 class UAbilitySystemComponent;
 struct FGameplayTag;
 struct FGameplayTagContainer;
-
+struct FGameplayEventData;
 
 /**
  * 
@@ -111,6 +111,11 @@ private:
 	// investigation variables
 	//
 	FTimerHandle AggroMemoryTimer;
+	FTimerHandle DamageAggroTimer;
+	FDelegateHandle DamageAggroHandle;
+
+	void OnDamagedByPlayer(const FGameplayEventData* Payload);
+	void OnDamageAggroExpired();
 
 	TWeakObjectPtr<ATWDPlayerCharacter> VisiblePlayer;
 	TWeakObjectPtr<UPlayerChasingSlots> RegisteredPlayer;

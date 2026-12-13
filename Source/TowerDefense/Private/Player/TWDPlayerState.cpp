@@ -64,7 +64,8 @@ void ATWDPlayerState::GrantLevelReward(int32 OldLevel, int32 NewLevel)
 {
 	if (!IsValid(PlayerStatsSet) || NewLevel <= OldLevel) return;
 
-	const int32 StatsPointGained = NewLevel - OldLevel;
+	const int32 StatsPointGained = (NewLevel - OldLevel) * SkillPointsPerLevel;
+
 	const int32 SkillPointsGained = (NewLevel / 5) - (OldLevel / 5);
 
 	PlayerStatsSet->SetStatsPointsToSpend(PlayerStatsSet->GetStatsPointsToSpend() + StatsPointGained);

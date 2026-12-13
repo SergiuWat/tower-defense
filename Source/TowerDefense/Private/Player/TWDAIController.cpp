@@ -96,7 +96,8 @@ void ATWDAIController::OnPossess(APawn* InPawn)
 	DeathASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(InPawn);
 	if (UAbilitySystemComponent* ASC = DeathASC.Get())
 	{
-		DeathHandle = ASC->RegisterGameplayTagEvent(TWDGameplayTags::State::TWDGameplayTags_State_Death, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ThisClass::OnDeathTagReceived);
+		DeathHandle = ASC->RegisterGameplayTagEvent(TWDGameplayTags::State::TWDGameplayTags_State_Death, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &ATWDAIController::OnDeathTagReceived);
+		DamageAggroHandle = ASC->GenericGameplayEventCallbacks.FindOrAdd(TWDGameplayTags::Event::TWDGameplayTags_Event_HitReact).AddUObject(this, &ATWDAIController::OnDamagedByPlayer);
 	}
 
 	StoneOfLife = Cast<AStoneOfLife>(UGameplayStatics::GetActorOfClass(this, AStoneOfLife::StaticClass()));
@@ -129,8 +130,14 @@ void ATWDAIController::OnUnPossess()
 	if (UAbilitySystemComponent* ASC = DeathASC.Get())
 	{
 		ASC->RegisterGameplayTagEvent(TWDGameplayTags::State::TWDGameplayTags_State_Death, EGameplayTagEventType::NewOrRemoved).Remove(DeathHandle);
+
+		if (FGameplayEventMulticastDelegate* HitDelegate = ASC->GenericGameplayEventCallbacks.Find(TWDGameplayTags::Event::TWDGameplayTags_Event_HitReact))
+		{
+			HitDelegate->Remove(DamageAggroHandle);
+		}
 	}
 
+	DamageAggroHandle.Reset();
 	DeathHandle.Reset();
 	DeathASC.Reset();
 	VisiblePlayer.Reset();
@@ -154,6 +161,7 @@ void ATWDAIController::OnEnemyPerceptionUpdated(AActor* Actor, FAIStimulus Stimu
 	{
 		VisiblePlayer = Player;
 		GetWorldTimerManager().ClearTimer(AggroMemoryTimer);
+		GetWorldTimerManager().ClearTimer(DamageAggroTimer);
 		LastSeenPlayerLocation = Stimulus.StimulusLocation;
 		AddActorToPosibleTargetsList(Player);
 
@@ -164,13 +172,15 @@ void ATWDAIController::OnEnemyPerceptionUpdated(AActor* Actor, FAIStimulus Stimu
 
 		return;
 	}
+	
+	if (GetWorldTimerManager().IsTimerActive(DamageAggroTimer)) return;
 
 	VisiblePlayer.Reset();
 	RemoveActorFromPosibleTargetsList(Player);
 
 	if (!RegisteredPlayer.IsValid() || !BlackboardComponent) return;
 
-	UE_LOG(LogTemp, Warning, TEXT("------------- LOST AGROOO ------------------"))
+	//UE_LOG(LogTemp, Warning, TEXT("------------- LOST AGROOO ------------------"))
 
 	BlackboardComponent->ClearValue(TEXT("TargetActor"));
 	BlackboardComponent->ClearValue(TEXT("CanChaseTarget"));
@@ -376,7 +386,7 @@ bool ATWDAIController::UpdatePlayerAggroInvestigation()
 void ATWDAIController::ReleasePlayerEngagement()
 {
 	GetWorld()->GetTimerManager().ClearTimer(AggroMemoryTimer);
-
+	GetWorld()->GetTimerManager().ClearTimer(DamageAggroTimer);
 	if (UPlayerChasingSlots* Registry = RegisteredPlayer.Get())
 	{
 		Registry->ReleaseAttacker(GetPawn());
@@ -389,7 +399,7 @@ void ATWDAIController::ReleasePlayerEngagement()
 		BlackboardComponent->ClearValue(TEXT("LastKnownPlayerLocation"));
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("------------- ENEMY LOST ENGAGEMENT ------------------"))
+	//UE_LOG(LogTemp, Warning, TEXT("------------- ENEMY LOST ENGAGEMENT ------------------"))
 }
 
 bool ATWDAIController::CanTargetPlayer(const ATWDPlayerCharacter* Player)
@@ -402,6 +412,18 @@ bool ATWDAIController::CanTargetPlayer(const ATWDPlayerCharacter* Player)
 
 AActor* ATWDAIController::SelectNewTarget()
 {
+	// if the player has hit the enemy
+	if (GetWorldTimerManager().IsTimerActive(DamageAggroTimer) && RegisteredPlayer.IsValid())
+	{
+		ATWDPlayerCharacter* Player = Cast<ATWDPlayerCharacter>(RegisteredPlayer->GetOwner());
+
+		if (CanTargetPlayer(Player))
+		{
+			return Player;
+		}
+
+		ReleasePlayerEngagement();
+	}
 
 	AActor* NewTarget = nullptr;
 
@@ -417,11 +439,11 @@ AActor* ATWDAIController::SelectNewTarget()
 	if (ATWDPlayerCharacter* Player = Cast<ATWDPlayerCharacter>(NewTarget))
 	{
 		if (RegisteredPlayer.IsValid()) return Player;
-		UPlayerChasingSlots* PlayerChasingSlotsSlots = Player->FindComponentByClass<UPlayerChasingSlots>();
+		UPlayerChasingSlots* PlayerChasingSlots = Player->FindComponentByClass<UPlayerChasingSlots>();
 
-		if (IsValid(PlayerChasingSlotsSlots) && PlayerChasingSlotsSlots->TryRegisterAttacker(GetPawn()))
+		if (IsValid(PlayerChasingSlots) && PlayerChasingSlots->TryRegisterAttacker(GetPawn()))
 		{
-			RegisteredPlayer = PlayerChasingSlotsSlots;
+			RegisteredPlayer = PlayerChasingSlots;
 			return Player;
 		}
 		
@@ -546,6 +568,60 @@ AActor* ATWDAIController::DistanceFilter(const TArray<AActor*> ListToFilter)
 		}
 	}
 	return PosibileTarget;
+}
+
+void ATWDAIController::OnDamagedByPlayer(const FGameplayEventData* Payload)
+{
+	if (!ProfileTest.bConsiderThreatLevel || !Payload) return;
+
+	UAbilitySystemComponent* SourceASC = Payload->ContextHandle.GetOriginalInstigatorAbilitySystemComponent();
+
+	if (!IsValid(SourceASC)) return;
+
+	ATWDPlayerCharacter* Player = Cast<ATWDPlayerCharacter>(SourceASC->GetAvatarActor());
+
+	if(!CanTargetPlayer(Player)) return;
+
+	if (VisiblePlayer.IsValid()) return;
+
+	if (ProfileTest.AggroMemorySeconds <= 0.f) return;
+
+	UBlackboardComponent* BlackboardComponent = GetBlackboardComponent();
+
+	if (!IsValid(BlackboardComponent)) return;
+
+	if (!RegisteredPlayer.IsValid())
+	{
+		UPlayerChasingSlots* PlayerSlots = Player->FindComponentByClass<UPlayerChasingSlots>();
+
+		if (!IsValid(PlayerSlots) || !PlayerSlots->TryRegisterAttacker(GetPawn())) return;
+
+		RegisteredPlayer = PlayerSlots;
+	}
+
+	GetWorldTimerManager().ClearTimer(AggroMemoryTimer);
+
+	LastSeenPlayerLocation = Player->GetActorLocation();
+
+	BlackboardComponent->ClearValue(TEXT("LastKnownPlayerLocation"));
+
+	GetWorldTimerManager().SetTimer(DamageAggroTimer, this, &ThisClass::OnDamageAggroExpired, ProfileTest.AggroMemorySeconds, false);
+}
+
+void ATWDAIController::OnDamageAggroExpired()
+{
+	if (VisiblePlayer.IsValid()) return;
+
+	if (UBlackboardComponent* BlackboardComponent = GetBlackboardComponent())
+	{
+		if (RegisteredPlayer.IsValid() && BlackboardComponent->GetValueAsObject(TEXT("TargetActor")) == RegisteredPlayer->GetOwner())
+		{
+			BlackboardComponent->ClearValue(TEXT("TargetActor"));
+			BlackboardComponent->ClearValue(TEXT("CanChaseTarget"));
+		}
+	}
+
+	ReleasePlayerEngagement();
 }
 
 

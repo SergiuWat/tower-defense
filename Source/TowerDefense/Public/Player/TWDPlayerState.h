@@ -72,6 +72,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Level|SFX")
 	TObjectPtr<USoundBase> LevelUpSoundEffect;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Level")
+	int SkillPointsPerLevel = 2;
+
 private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")

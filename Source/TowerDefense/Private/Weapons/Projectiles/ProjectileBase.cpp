@@ -47,8 +47,9 @@ void AProjectileBase::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor
 {
 
 	APawn* Shooter = GetInstigator();
+	
 	if (!IsValid(Shooter) || !IsValid(OtherActor) || OtherActor == Shooter) return;
-
+	if (!UTWDFunctionLibrary::IsTargetHostile(GetInstigator(), OtherActor)) return;
 	//UE_LOG(LogTemp, Warning, TEXT("InOnOverlapBegin after cast to the interface"));
 
 	UAbilitySystemComponent* TargetASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(OtherActor);

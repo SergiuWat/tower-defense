@@ -11,6 +11,7 @@ class UInputMappingContext;
 class UInputAction;
 class ATWDPlayerCharacter;
 class ASpectatorPawn;
+class UCameraShakeBase;
 struct FInputActionValue;
 struct FGameplayTag;
 struct FGameplayTagContainer;
@@ -37,6 +38,19 @@ public:
 
 	void RespawnAfterWave();
 	bool IsPlayerDead();
+
+	//
+	// Hit IMPACT
+	//
+
+	FTimerHandle HitStopTimerHandle;
+	float PreviousTimeDilation = 1.f;
+
+	void PlayHitImpact(TSubclassOf<UCameraShakeBase> CameraShake, float ShakeScale, float Duration, float TimeDilation);
+	void RestoreTimeDilation();
+
+
+
 protected:
 
 	virtual void SetupInputComponent() override;

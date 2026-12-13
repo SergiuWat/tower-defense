@@ -63,7 +63,7 @@ TArray<FHitResult> UTWDMeleeAttackNotify::PerformSphereTrace(USkeletalMeshCompon
 
 	if (bDrawDebugs)
 	{
-		/*DrawDebugSphereTraceMulti(
+		DrawDebugSphereTraceMulti(
 			World,
 			Start,
 			End,
@@ -73,7 +73,7 @@ TArray<FHitResult> UTWDMeleeAttackNotify::PerformSphereTrace(USkeletalMeshCompon
 			OutHits,
 			FColor::Red,
 			FColor::Green,
-			5.f);*/
+			5.f);
 	}
 
 	return OutHits;

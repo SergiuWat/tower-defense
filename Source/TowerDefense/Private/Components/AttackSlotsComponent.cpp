@@ -68,11 +68,27 @@ void UAttackSlotsComponent::AddGeneratedSlots(TSharedPtr<FEnvQueryResult> Result
 	TArray<FVector> SlotLocations;
 	Result->GetAllAsLocations(SlotLocations);
 
+	FCollisionQueryParams TraceParams;
+	TraceParams.AddIgnoredActor(GetOwner());
+
+	const float TraceAbove = 500.f;
+	const float TraceBelow = 1500.f;
+
 	for (FVector Location : SlotLocations)
 	{
-		Location.Z = SlotWorldZ;
+		const FVector TraceStart = Location + FVector::UpVector * TraceAbove;
+		const FVector TraceEnd = Location - FVector::UpVector * TraceBelow;
+
+		FHitResult GroundHit;
+		if (!GetWorld()->LineTraceSingleByChannel(GroundHit, TraceStart, TraceEnd, ECC_Visibility, TraceParams))
+		{
+			DrawDebugLine(GetWorld(), TraceStart, TraceEnd, FColor::Red, false, 10.f);
+			continue;
+		}
+
+		//Location.Z = SlotWorldZ;
 		FSlotInfo SlotInfo;
-		SlotInfo.SlotLocations = Location;
+		SlotInfo.SlotLocations = GroundHit.ImpactPoint;
 		SlotInfo.SlotID = SlotAvailabilityList.Num();
 		SlotInfo.bIsRangeSlot = bIsSlotRange;
 		SlotAvailabilityList.Add(SlotInfo);

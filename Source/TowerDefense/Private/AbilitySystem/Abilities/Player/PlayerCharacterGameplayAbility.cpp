@@ -37,3 +37,16 @@ void UPlayerCharacterGameplayAbility::PlayCastSoundAtLocation(const FVector& Loc
 
 	UGameplayStatics::PlaySoundAtLocation(Avatar, CastSound, Location);
 }
+
+void UPlayerCharacterGameplayAbility::PlayAbilityImpact(float ImpactMultiplier)
+{
+	const FGameplayAbilityActorInfo* ActorInfo = GetCurrentActorInfo();
+
+	if (!ActorInfo) return;
+
+	ATWDPlayerController* Controller = Cast<ATWDPlayerController>(ActorInfo->PlayerController.Get());
+
+	if (!IsValid(Controller)) return;
+
+	Controller->PlayHitImpact(ImpactCameraShake, CameraShakeScale * ImpactMultiplier, HitStopDuration * ImpactMultiplier, HitStopTimeDilation);
+}

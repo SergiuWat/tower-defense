@@ -77,5 +77,7 @@ void UPlayerEarthLineAttack::ActivateAbility(const FGameplayAbilitySpecHandle Ha
 		TrySendGameplayEffectToActor(TargetASC, FGameplayEffectContextHandle(), DamageEffectClass, DamageTag, Damage);
 	}
 
+	PlayAbilityImpact();
+
 	EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
 }

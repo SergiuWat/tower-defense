@@ -71,5 +71,7 @@ void UPlayerAreaDamage::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 		TrySendGameplayEffectToActor(TargetASC, FGameplayEffectContextHandle(), DamageEffectClass, DamageTag, Damage);
 	}
 
+	PlayAbilityImpact();
+
 	EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
 }

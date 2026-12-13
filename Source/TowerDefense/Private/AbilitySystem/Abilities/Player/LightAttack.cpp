@@ -12,6 +12,8 @@
 #include "AbilitySystemGlobals.h"
 #include "Components/PlayerCharacterCombatComponent.h"
 #include "Utils/TWDFunctionLibrary.h"
+#include "Kismet/GameplayStatics.h"
+#include "AbilitySystem/AttributeSets/TWDPlayerStatsSet.h"
 
 ULightAttack::ULightAttack()
 {
@@ -23,6 +25,9 @@ void ULightAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle, cons
 	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
 
 	HitActors.Reset();
+
+	bImpactTriggered = false;
+	bIsFinisher = CountComboAttack == LightAttackAnimMontagesMap.Num();
 
 	GetWorld()->GetTimerManager().ClearTimer(ComboTimerHandle);
 
@@ -76,6 +81,8 @@ void ULightAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle, cons
 
 	MontageTask->ReadyForActivation();
 }
+
+
 
 void ULightAttack::OnPlayAndWaitTaskEventTriggerCompleted()
 {
@@ -131,11 +138,23 @@ void ULightAttack::OnHitEventReceived(FGameplayEventData Payload)
 		Context.AddHitResult(*Hit);
 	}
 
+	const UTWDPlayerStatsSet* Stats = ASC->GetSet<UTWDPlayerStatsSet>();
+
+	const float Damage = WeaponBase->BaseDamage + Stats->GetStrength() * DamagePerStrength;
+
 	const FGameplayTag& DamageTag = TWDGameplayTags::Weapon::Data::TWDGameplayTags_Weapon_Data_Damage;
 
-	TrySendGameplayEffectToActor(TargetASC, Context, DamageEffectClass, DamageTag, WeaponBase->BaseDamage);
+	TrySendGameplayEffectToActor(TargetASC, Context, DamageEffectClass, DamageTag, Damage);
 
 	HitActors.Add(TargetKey);
+
+	if (!bImpactTriggered)
+	{
+		UGameplayStatics::PlaySoundAtLocation(GetAvatarActorFromActorInfo(), ImpactHitSound, GetAvatarActorFromActorInfo()->GetActorLocation());
+		bImpactTriggered = true;
+		PlayAbilityImpact();
+	}
+
 
 }
 

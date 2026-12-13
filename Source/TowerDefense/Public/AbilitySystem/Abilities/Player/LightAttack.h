@@ -8,7 +8,7 @@
 
 
 class UAnimMontage;
-
+class USoundBase;
 /**
  * 
  */
@@ -32,12 +32,23 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Damage")
 	TSubclassOf<UGameplayEffect> DamageEffectClass;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Impact")
+	TObjectPtr<USoundBase> ImpactHitSound;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Impact")
+	float DamagePerStrength;
+
 private:
 
 	int32 CountComboAttack = 1;
 
 	// Created to make sure that is sending the gameplay effect once per hit actor and not multiple times
 	TSet<TWeakObjectPtr<const AActor>> HitActors;
+
+	bool bImpactTriggered = false;
+	bool bIsFinisher = false;
+
+
 
 	UFUNCTION()
 	void OnPlayAndWaitTaskEventTriggerCompleted();

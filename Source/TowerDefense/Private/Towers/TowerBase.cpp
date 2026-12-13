@@ -131,6 +131,7 @@ void ATowerBase::BeginPlay()
 		MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		MeshComponent->SetVisibility(false);
 		WidgetComponent->SetVisibility(false);
+		StructureDestructionComponent->BeginDestruction(MeshComponent);
 	}
 
 	SphereCollision->OnComponentBeginOverlap.AddDynamic(this, &ATowerBase::OnOverlapBegin);
@@ -407,6 +408,12 @@ void ATowerBase::TryDoDamage()
 	if (!SpecHandle.IsValid()) return;
 	SpecHandle.Data->SetSetByCallerMagnitude(TWDGameplayTags::Tower::Data::TWDGameplayTags_Tower_Data_Damage, Damage);
 	AbilitySystemComponent->ApplyGameplayEffectSpecToTarget(*SpecHandle.Data.Get(), TargetASC);
+
+	if (IsValid(HitSoundEffect) && CurrentTarget.IsValid())
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, HitSoundEffect, CurrentTarget->GetActorLocation());
+	}
+
 }
 
 FGenericTeamId ATowerBase::GetGenericTeamId() const

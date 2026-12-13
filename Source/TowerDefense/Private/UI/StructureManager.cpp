@@ -133,7 +133,7 @@ void UStructureManager::OnRestoreFullHPButtonPressed()
 	ATWDPlayerState* PlayerState = Cast<ATWDPlayerState>(GetOwningPlayerState());
 	if (!IsValid(PlayerState)) return;
 
-	if (PlayerState->GetGold() < PlayerState->RestoreHPCost) return;
+	if (!PlayerState->TrySpendGold(PlayerState->RestoreHPCost)) return;
 
 	PlayerState->RestorePlayerFullHp();
 }

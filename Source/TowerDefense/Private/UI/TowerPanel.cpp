@@ -28,7 +28,8 @@ void UTowerPanel::NativeOnInitialized()
 		UpgradeHealthButton->OnClicked.AddDynamic(this, &UTowerPanel::OnUpgradeHealthButtonPressed);
 		RepairButton->OnClicked.AddDynamic(this, &UTowerPanel::OnRepairButtonPressed);
 		RebuildButton->OnClicked.AddDynamic(this, &UTowerPanel::OnRebuilButtonPressed);
-		DestroyButton->OnClicked.AddDynamic(this, &UTowerPanel::OnDestroyButtonPressed);
+		//DestroyButton->OnClicked.AddDynamic(this, &UTowerPanel::OnDestroyButtonPressed);
+		DestroyButton->SetIsEnabled(false);
 	}
 
 }

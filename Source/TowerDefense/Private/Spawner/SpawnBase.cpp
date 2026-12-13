@@ -43,7 +43,7 @@ void ASpawnBase::BuildWaveEnemyList()
 	{
 		float CurrentWeight = CurrentEnemyTypeWeightSpawned[i];
 
-		while (CurrentWeight <= EachEnemyTypeShare[i])
+		while ((CurrentWeight + Costs[i]) <= EachEnemyTypeShare[i])
 		{
 			EnemiesToSpawnList.Add(TypesOfEnemiesToSpawn[i]);
 			CurrentWeight += Costs[i];
@@ -109,6 +109,7 @@ void ASpawnBase::StartSpawning(float MaxWeight, int32 WaveNumber)
 	MaxGhostHealWeight = MaxWeight * MaxWeightGhostHealInfluence;
 
 	BuildWaveEnemyList();
+	UE_LOG(LogTemp, Warning, TEXT("Enemies Spawned: %d"), EnemiesToSpawnList.Num());
 	ActivateSpawn();
 	GetWorld()->GetTimerManager().SetTimer(StartSpawnEnemiesTimerHandle, this, &ThisClass::SpawnEnemy, SpawnRate, true);
 }

@@ -79,6 +79,9 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Audio")
 	TObjectPtr<USoundBase> DestructionSoundEffect;
 
+	UPROPERTY(EditAnywhere, Category = "Audio")
+	TObjectPtr<USoundBase> HitSoundEffect;
+
 	FTimerHandle TickDamageHandle;
 	
 	UFUNCTION()
@@ -119,7 +122,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Tower|Upgrades")
 	int32 HealthUpgradeCost = 25;
 
-	UPROPERTY(EditAnywhere, Category = "Tower|Name")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly,Category = "Tower|Name")
 	FString TowerName = "No Name";
 
 	UPROPERTY(EditDefaultsOnly, Category = "Tower|Upgrades")
@@ -209,7 +212,7 @@ private:
 	float RepairGoldPerHP = 0.2f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Tower|Rebuild")
-	int32 BaseRebuildCost = 20;
+	int32 BaseRebuildCost = 40;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Tower|Rebuild")
 	int32 RebuilCostPerDamageLevel = 10;
